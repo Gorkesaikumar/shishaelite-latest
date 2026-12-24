@@ -1,18 +1,11 @@
 import os
 import uuid
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.db import models
+from common.storage import PrivateFileSystemStorage
 
 
-def get_private_signature_storage() -> FileSystemStorage:
-    """Private storage outside public MEDIA_ROOT for official authorized signatures."""
-    location = os.path.join(str(settings.PRIVATE_MEDIA_ROOT), "signatures")
-    os.makedirs(location, exist_ok=True)
-    return FileSystemStorage(location=location, base_url=None)
-
-
-private_signature_storage = get_private_signature_storage()
+private_signature_storage = PrivateFileSystemStorage(subdirectory="signatures")
 
 
 def authorized_signature_upload_path(instance, filename: str) -> str:

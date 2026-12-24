@@ -1,12 +1,12 @@
 import uuid
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.db import models, transaction
 from django.utils import timezone
+from common.storage import PrivateFileSystemStorage
 from common.validators import validate_document_file, validate_image_file
 
 
-private_storage = FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT)
+private_storage = PrivateFileSystemStorage()
 
 
 class CandidateSequence(models.Model):

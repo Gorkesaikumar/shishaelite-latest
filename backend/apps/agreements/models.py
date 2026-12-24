@@ -1,19 +1,11 @@
-import os
 import uuid
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.utils import timezone
+from common.storage import PrivateFileSystemStorage
 
 
-def get_private_agreement_storage() -> FileSystemStorage:
-    """Private storage outside public MEDIA_ROOT for confidential agreements & signatures."""
-    location = os.path.join(str(settings.PRIVATE_MEDIA_ROOT), "agreements")
-    os.makedirs(location, exist_ok=True)
-    return FileSystemStorage(location=location, base_url=None)
-
-
-private_agreement_storage = get_private_agreement_storage()
+private_agreement_storage = PrivateFileSystemStorage(subdirectory="agreements")
 
 
 def agreement_pdf_upload_path(instance, filename: str) -> str:
