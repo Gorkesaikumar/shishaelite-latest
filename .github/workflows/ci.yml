@@ -54,6 +54,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements/development.txt
 
+      - name: Verify pypdf import
+        run: python -c "from pypdf import PdfReader; print('pypdf import successful')"
+
       - name: Django system check
         working-directory: backend
         env:
