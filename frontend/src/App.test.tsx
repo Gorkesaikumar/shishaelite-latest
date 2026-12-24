@@ -33,10 +33,10 @@ describe("ShikshaElite App", () => {
     expect(employerSolutionsBtn).toBeInTheDocument();
     expect(mainNav.queryByRole("button", { name: /^What we do$/i })).not.toBeInTheDocument();
     expect(mainNav.getByRole("link", { name: /^Educator Careers$/i })).toHaveAttribute("href", "/jobs");
-    const aboutBtn = mainNav.getByRole("button", { name: /^About Us$/i });
-    expect(aboutBtn).toBeInTheDocument();
-    const contactBtn = mainNav.getByRole("button", { name: /^Contact$/i });
-    expect(contactBtn).toBeInTheDocument();
+    expect(mainNav.getByRole("link", { name: /^About Us$/i })).toHaveAttribute("href", "/about");
+    expect(mainNav.getByRole("link", { name: /^Contact$/i })).toHaveAttribute("href", "/contact");
+    expect(mainNav.queryByRole("button", { name: /^About Us$/i })).not.toBeInTheDocument();
+    expect(mainNav.queryByRole("button", { name: /^Contact$/i })).not.toBeInTheDocument();
     expect(header.getByRole("link", { name: /^Search$/i })).toHaveAttribute("href", "/jobs");
     expect(header.queryByText(/IN - EN/i)).not.toBeInTheDocument();
     expect(header.queryByRole("link", { name: /^Admin Login$/i })).not.toBeInTheDocument();
@@ -52,21 +52,6 @@ describe("ShikshaElite App", () => {
     expect(jobsMenu.getByRole("menuitem", { name: /^Leadership Jobs$/i })).toHaveAttribute("href", "/leadership-jobs");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu", { name: /Jobs options/i })).not.toBeInTheDocument();
-
-    // About Us dropdown checks
-    fireEvent.click(aboutBtn);
-    const aboutMenu = within(screen.getByRole("menu", { name: /About Us options/i }));
-    expect(aboutMenu.getByRole("menuitem", { name: /^Our Story$/i })).toHaveAttribute("href", "/about");
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu", { name: /About Us options/i })).not.toBeInTheDocument();
-
-    // Contact dropdown checks
-    fireEvent.click(contactBtn);
-    const contactMenu = within(screen.getByRole("menu", { name: /Contact options/i }));
-    expect(contactMenu.getByRole("menuitem", { name: /^Contact Us$/i })).toHaveAttribute("href", "/contact");
-    expect(contactMenu.getByRole("menuitem", { name: /^Help & Support$/i })).toHaveAttribute("href", "/contact");
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu", { name: /Contact options/i })).not.toBeInTheDocument();
 
     // LOGIN dropdown checks
     fireEvent.click(header.getByRole("button", { name: /^Login$/i }));

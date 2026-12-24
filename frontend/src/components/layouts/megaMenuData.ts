@@ -55,24 +55,6 @@ export const JOBS_MENU_ITEMS: NavDropdownItem[] = [
   },
 ];
 
-export const ABOUT_MENU_ITEMS: NavDropdownItem[] = [
-  {
-    label: "Our Story",
-    to: "/about",
-  },
-];
-
-export const CONTACT_MENU_ITEMS: NavDropdownItem[] = [
-  {
-    label: "Contact Us",
-    to: "/contact",
-  },
-  {
-    label: "Help & Support",
-    to: "/contact",
-  },
-];
-
 export const WHO_WE_ARE_MEGA_MENU: MegaMenuConfig = {
   id: "who-we-are",
   triggerLabel: "Who we are",

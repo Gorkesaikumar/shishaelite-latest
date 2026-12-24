@@ -14,8 +14,6 @@ import {
 import { useAuth } from "@/app/providers/AuthProvider";
 import { MegaMenuPanel } from "./MegaMenuPanel";
 import {
-  ABOUT_MENU_ITEMS,
-  CONTACT_MENU_ITEMS,
   EMPLOYER_SOLUTIONS_MEGA_MENU,
   JOBS_MENU_ITEMS,
   LOGIN_MENU_ITEMS,
@@ -28,8 +26,6 @@ type DesktopMenuKey =
   | "jobs"
   | "who-we-are"
   | "employer-solutions"
-  | "about"
-  | "contact"
   | "login"
   | "register"
   | null;
@@ -151,8 +147,8 @@ export function Navbar() {
     location.pathname === "/institutions" ||
     location.pathname === "/for-schools";
   const isCareersActive = location.pathname === "/jobs";
-  const isAboutActive = openMenu === "about" || location.pathname === "/about";
-  const isContactActive = openMenu === "contact" || location.pathname === "/contact";
+  const isAboutActive = location.pathname === "/about";
+  const isContactActive = location.pathname === "/contact";
 
   return (
     <header
@@ -294,97 +290,29 @@ export function Navbar() {
             Educator Careers
           </Link>
 
-          {/* 5. About Us Dropdown */}
-          <div
-            className="relative flex h-[92px] items-center"
-            onMouseEnter={() => openDesktopMenu("about")}
+          {/* 5. About Us */}
+          <Link
+            to="/about"
+            onMouseEnter={() => openMenu && setOpenMenu(null)}
+            onClick={closeAllMenus}
+            className={`whitespace-nowrap py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[14px] ${
+              isAboutActive ? "text-[#F4B400]" : "text-[#0B1F50] hover:text-[#F4B400]"
+            }`}
           >
-            <button
-              type="button"
-              aria-expanded={openMenu === "about"}
-              aria-haspopup="menu"
-              onClick={() => setOpenMenu((cur) => (cur === "about" ? null : "about"))}
-              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[14px] ${
-                isAboutActive ? "text-[#F4B400]" : "text-[#0B1F50] hover:text-[#F4B400]"
-              }`}
-            >
-              <span>About Us</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  openMenu === "about" ? "rotate-180" : ""
-                }`}
-                strokeWidth={2}
-              />
-            </button>
+            About Us
+          </Link>
 
-            {openMenu === "about" && (
-              <div className="absolute left-0 top-[76px] z-[9999] pt-2">
-                <div
-                  role="menu"
-                  aria-label="About Us options"
-                  className="w-52 border border-gray-200 bg-white p-2 shadow-2xl"
-                >
-                  {ABOUT_MENU_ITEMS.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      role="menuitem"
-                      onClick={closeAllMenus}
-                      className="block px-3.5 py-2.5 text-sm font-semibold text-[#0B1F50] transition-colors duration-150 hover:bg-[#F5F7FA] hover:text-[#F4B400] focus-visible:bg-[#F5F7FA] focus-visible:text-[#F4B400] focus-visible:outline-none"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 6. Contact Dropdown */}
-          <div
-            className="relative flex h-[92px] items-center"
-            onMouseEnter={() => openDesktopMenu("contact")}
+          {/* 6. Contact */}
+          <Link
+            to="/contact"
+            onMouseEnter={() => openMenu && setOpenMenu(null)}
+            onClick={closeAllMenus}
+            className={`whitespace-nowrap py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[14px] ${
+              isContactActive ? "text-[#F4B400]" : "text-[#0B1F50] hover:text-[#F4B400]"
+            }`}
           >
-            <button
-              type="button"
-              aria-expanded={openMenu === "contact"}
-              aria-haspopup="menu"
-              onClick={() => setOpenMenu((cur) => (cur === "contact" ? null : "contact"))}
-              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[14px] ${
-                isContactActive ? "text-[#F4B400]" : "text-[#0B1F50] hover:text-[#F4B400]"
-              }`}
-            >
-              <span>Contact</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  openMenu === "contact" ? "rotate-180" : ""
-                }`}
-                strokeWidth={2}
-              />
-            </button>
-
-            {openMenu === "contact" && (
-              <div className="absolute right-0 top-[76px] z-[9999] pt-2">
-                <div
-                  role="menu"
-                  aria-label="Contact options"
-                  className="w-52 border border-gray-200 bg-white p-2 shadow-2xl"
-                >
-                  {CONTACT_MENU_ITEMS.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      role="menuitem"
-                      onClick={closeAllMenus}
-                      className="block px-3.5 py-2.5 text-sm font-semibold text-[#0B1F50] transition-colors duration-150 hover:bg-[#F5F7FA] hover:text-[#F4B400] focus-visible:bg-[#F5F7FA] focus-visible:text-[#F4B400] focus-visible:outline-none"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+            Contact
+          </Link>
         </nav>
 
         {/* 7–9. RIGHT: Search | LOGIN | REGISTER */}
@@ -713,71 +641,21 @@ export function Navbar() {
               Educator Careers
             </Link>
 
-            {/* Mobile About Us accordion */}
-            <div className="border-b border-gray-100">
-              <button
-                type="button"
-                aria-expanded={mobileExpanded === "about"}
-                onClick={() =>
-                  setMobileExpanded((cur) => (cur === "about" ? null : "about"))
-                }
-                className="flex min-h-[48px] w-full cursor-pointer items-center justify-between px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
-              >
-                <span>About Us</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform duration-200 ${
-                    mobileExpanded === "about" ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {mobileExpanded === "about" && (
-                <div className="bg-[#F5F7FA] px-4 py-2">
-                  {ABOUT_MENU_ITEMS.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      onClick={closeAllMenus}
-                      className="flex min-h-[44px] items-center px-2 text-sm font-semibold text-[#0B1F50] hover:text-[#F4B400]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Link
+              to="/about"
+              onClick={closeAllMenus}
+              className="flex min-h-[48px] items-center border-b border-gray-100 px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
+            >
+              About Us
+            </Link>
 
-            {/* Mobile Contact accordion */}
-            <div className="border-b border-gray-100">
-              <button
-                type="button"
-                aria-expanded={mobileExpanded === "contact"}
-                onClick={() =>
-                  setMobileExpanded((cur) => (cur === "contact" ? null : "contact"))
-                }
-                className="flex min-h-[48px] w-full cursor-pointer items-center justify-between px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
-              >
-                <span>Contact</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform duration-200 ${
-                    mobileExpanded === "contact" ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {mobileExpanded === "contact" && (
-                <div className="bg-[#F5F7FA] px-4 py-2">
-                  {CONTACT_MENU_ITEMS.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      onClick={closeAllMenus}
-                      className="flex min-h-[44px] items-center px-2 text-sm font-semibold text-[#0B1F50] hover:text-[#F4B400]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Link
+              to="/contact"
+              onClick={closeAllMenus}
+              className="flex min-h-[48px] items-center border-b border-gray-100 px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
+            >
+              Contact
+            </Link>
 
             <Link
               to="/jobs"
