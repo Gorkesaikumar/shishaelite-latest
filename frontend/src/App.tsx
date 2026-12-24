@@ -30,6 +30,7 @@ import { AgreementTemplatesPage } from "@/features/agreements/AgreementTemplates
 import { InvoiceManagementPage } from "@/features/admin/invoices/InvoiceManagementPage";
 import { InvoiceBuilderPage } from "@/features/admin/invoices/InvoiceBuilderPage";
 import { AuthorizedSignaturePage } from "@/features/admin/settings/AuthorizedSignaturePage";
+import { AdminLocationsPage } from "@/features/admin/locations/AdminLocationsPage";
 import {
   AboutPage,
   CareerResourcesPage,
@@ -211,6 +212,14 @@ export function AppRoutes() {
         element={
           <AdminProtectedRoute>
             <AuthorizedSignaturePage />
+          </AdminProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/locations"
+        element={
+          <AdminProtectedRoute>
+            <AdminLocationsPage />
           </AdminProtectedRoute>
         }
       />

@@ -18,38 +18,33 @@ import {
   JOBS_MENU_ITEMS,
   LOGIN_MENU_ITEMS,
   REGISTER_MENU_ITEMS,
-  WHO_WE_ARE_MEGA_MENU,
   type MegaMenuConfig,
 } from "./megaMenuData";
 
 type DesktopMenuKey =
   | "jobs"
-  | "who-we-are"
   | "employer-solutions"
   | "login"
   | "register"
   | null;
 type MobileSectionKey = DesktopMenuKey;
 
-const MEGA_MENUS: Record<"who-we-are" | "employer-solutions", MegaMenuConfig> = {
-  "who-we-are": WHO_WE_ARE_MEGA_MENU,
+const MEGA_MENUS: Record<"employer-solutions", MegaMenuConfig> = {
   "employer-solutions": EMPLOYER_SOLUTIONS_MEGA_MENU,
 };
 
 export function Navbar() {
   const [openMenu, setOpenMenu] = useState<DesktopMenuKey>(null);
   const [activeCategories, setActiveCategories] = useState<
-    Record<"who-we-are" | "employer-solutions", string>
+    Record<"employer-solutions", string>
   >({
-    "who-we-are": WHO_WE_ARE_MEGA_MENU.categories[0].id,
     "employer-solutions": EMPLOYER_SOLUTIONS_MEGA_MENU.categories[0].id,
   });
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<MobileSectionKey>(null);
   const [mobileCategory, setMobileCategory] = useState<
-    Record<"who-we-are" | "employer-solutions", string>
+    Record<"employer-solutions", string>
   >({
-    "who-we-are": WHO_WE_ARE_MEGA_MENU.categories[0].id,
     "employer-solutions": EMPLOYER_SOLUTIONS_MEGA_MENU.categories[0].id,
   });
 
@@ -132,16 +127,13 @@ export function Navbar() {
   };
 
   const activeMegaMenu =
-    openMenu === "who-we-are" || openMenu === "employer-solutions"
-      ? MEGA_MENUS[openMenu]
-      : null;
+    openMenu === "employer-solutions" ? MEGA_MENUS[openMenu] : null;
 
   const isJobsActive =
     openMenu === "jobs" ||
     location.pathname === "/teaching-jobs" ||
     location.pathname === "/non-teaching-jobs" ||
     location.pathname === "/leadership-jobs";
-  const isWhoWeAreActive = openMenu === "who-we-are";
   const isEmployerSolutionsActive =
     openMenu === "employer-solutions" ||
     location.pathname === "/institutions" ||
@@ -167,7 +159,7 @@ export function Navbar() {
           Shiksha<span className="text-[#F4B400]">Elite</span>
         </Link>
 
-        {/* CENTER: Primary Navigation (Jobs | Who we are | Employer Solutions | Educator Careers | About Us | Contact) */}
+        {/* CENTER: Primary Navigation (Jobs | Employer Solutions | Educator Careers | About Us | Contact) */}
         <nav
           className="hidden flex-1 items-center justify-center gap-3.5 lg:flex xl:gap-6 2xl:gap-7"
           aria-label="Main navigation"
@@ -218,36 +210,7 @@ export function Navbar() {
             )}
           </div>
 
-          {/* 2. Who we are */}
-          <div
-            className="flex h-[92px] items-center"
-            onMouseEnter={() => openDesktopMenu("who-we-are")}
-          >
-            <button
-              type="button"
-              aria-expanded={openMenu === "who-we-are"}
-              aria-controls="who-we-are-mega-menu"
-              aria-haspopup="true"
-              onClick={() =>
-                setOpenMenu((cur) => (cur === "who-we-are" ? null : "who-we-are"))
-              }
-              className={`flex cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[14px] ${
-                isWhoWeAreActive
-                  ? "text-[#F4B400]"
-                  : "text-[#0B1F50] hover:text-[#F4B400]"
-              }`}
-            >
-              <span>Who we are</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  openMenu === "who-we-are" ? "rotate-180" : ""
-                }`}
-                strokeWidth={2}
-              />
-            </button>
-          </div>
-
-          {/* 3. Employer Solutions */}
+          {/* 2. Employer Solutions */}
           <div
             className="flex h-[92px] items-center"
             onMouseEnter={() => openDesktopMenu("employer-solutions")}
@@ -541,7 +504,7 @@ export function Navbar() {
               )}
             </div>
 
-            {(["who-we-are", "employer-solutions"] as const).map((menuKey) => {
+            {(["employer-solutions"] as const).map((menuKey) => {
               const config = MEGA_MENUS[menuKey];
               const expanded = mobileExpanded === menuKey;
               const selectedCatId = mobileCategory[menuKey];

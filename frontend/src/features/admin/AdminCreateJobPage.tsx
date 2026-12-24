@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -14,12 +14,18 @@ import {
   Sparkles,
 } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
+import { useAuth } from "@/app/providers/AuthProvider";
 import { AdminLayout } from "./AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { JobTrack, TaxonomyBundle } from "@/types";
+import { IndiaLocationSelector } from "@/components/locations/IndiaLocationSelector";
+import {
+  formatLocationSummary,
+  type SelectedIndiaLocation,
+} from "@/features/locations/locationsApi";
+import type { Job, JobTrack, TaxonomyBundle } from "@/types";
 
 interface RecruiterOption {
   id: string;
@@ -45,10 +51,17 @@ const STEPS = [
 
 export function AdminCreateJobPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editJobId = searchParams.get("edit");
+  const { user } = useAuth();
+  const canManageLocationsDirect = Boolean(
+    user && (user.role === "SUPER_ADMIN" || user.role === "ADMIN")
+  );
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const [pinCodeError, setPinCodeError] = useState("");
 
   // Publishing identity state
   const [publishingMode, setPublishingMode] = useState<"ON_BEHALF_OF_RECRUITER" | "ADMIN">("ON_BEHALF_OF_RECRUITER");
@@ -76,11 +89,19 @@ export function AdminCreateJobPage() {
   const [benefitsText, setBenefitsText] = useState("");
 
   // Location & Salary
-  const [country, setCountry] = useState("India");
-  const [state, setState] = useState("");
-  const [city, setCity] = useState("");
-  const [areaLocation, setAreaLocation] = useState("");
-  const [pinCode, setPinCode] = useState("");
+  const [location, setLocation] = useState<SelectedIndiaLocation>({
+    country_id: null,
+    country_name: "India",
+    state_id: null,
+    state_name: "",
+    district_id: null,
+    district_name: "",
+    city_id: null,
+    city_name: "",
+    area_id: null,
+    area_name: "",
+    pin_code: "",
+  });
   const [workMode, setWorkMode] = useState("ON_SITE");
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
@@ -103,6 +124,62 @@ export function AdminCreateJobPage() {
     queryKey: ["taxonomy", "bundle"],
     queryFn: async () => (await apiClient.get("/taxonomy/bundle/")).data,
   });
+
+  // Load existing job when editing (?edit=<jobId>)
+  useEffect(() => {
+    if (!editJobId) return;
+    apiClient
+      .get<Job>(`/jobs/admin-moderation/${editJobId}/`)
+      .then(({ data }) => {
+        setTitle(data.title || "");
+        setDescription(data.description || "");
+        setTrack(data.track || "TEACHING");
+        setCategoryName(data.category_name || "");
+        setSubjectOrDept(data.subject_or_department || "");
+        setEmploymentType(data.employment_type || "FULL_TIME");
+        setNumberOfOpenings(data.number_of_openings ? String(data.number_of_openings) : "1");
+        setBoardCurriculum(data.board_curriculum || "");
+        setInstitutionType(data.institution_type || "");
+        setMinExp(String(data.min_experience_years ?? 0));
+        setMaxExp(data.max_experience_years != null ? String(data.max_experience_years) : "");
+        setQualification(data.qualification_required || "");
+        setSkillsText((data.required_skills || []).join(", "));
+        setResponsibilitiesText((data.responsibilities || []).join("\n"));
+        setBenefitsText((data.benefits || []).join(", "));
+        setLocation({
+          country_id: data.country_ref || null,
+          country_name: data.country || "India",
+          state_id: data.state_ref || null,
+          state_name: data.state || "",
+          district_id: data.district_ref || null,
+          district_name: data.district || "",
+          city_id: data.city_ref || null,
+          city_name: data.city || "",
+          area_id: data.area_ref || null,
+          area_name: data.area_location || "",
+          pin_code: data.pin_code || "",
+        });
+        setWorkMode(data.work_mode || "ON_SITE");
+        setSalaryMin(data.salary_min != null ? String(data.salary_min) : "");
+        setSalaryMax(data.salary_max != null ? String(data.salary_max) : "");
+        setSalaryPeriod(data.salary_period || "MONTHLY");
+        setIsSalaryNegotiable(Boolean(data.is_salary_negotiable));
+        setHideSalary(Boolean(data.hide_salary));
+        setIsImmediateJoining(Boolean(data.is_immediate_joining));
+        setHasAccommodation(Boolean(data.has_accommodation));
+        setHasFood(Boolean(data.has_food));
+        setClosingDate(data.closing_date || "");
+        setContactEmail(data.contact_email || "");
+        setContactPhone(data.contact_phone || "");
+        setInterviewMode(data.interview_mode || "");
+        setApplicationInstructions(data.application_instructions || "");
+        setIsFeatured(Boolean(data.is_featured));
+        if (data.publishing_mode === "ADMIN") setPublishingMode("ADMIN");
+      })
+      .catch(() => {
+        setErrorMsg("Unable to load the selected job for editing.");
+      });
+  }, [editJobId]);
 
   const { data: recruitersData, isFetching: recruitersLoading } = useQuery<{ results: RecruiterOption[] }>({
     queryKey: ["admin", "recruiter-options", recruiterSearch, verifiedOnly],
@@ -129,13 +206,17 @@ export function AdminCreateJobPage() {
       .filter(Boolean);
 
   const validateBeforeSubmit = (action: "SAVE_DRAFT" | "SUBMIT_FOR_APPROVAL" | "PUBLISH_NOW"): string | null => {
-    if (publishingMode === "ON_BEHALF_OF_RECRUITER" && !selectedOrg) {
+    if (!editJobId && publishingMode === "ON_BEHALF_OF_RECRUITER" && !selectedOrg) {
       return "Please select a recruiter/organisation to publish on behalf of.";
     }
     if (!title.trim()) return "Job title is required.";
     if (!categoryName.trim()) return "Job category is required.";
     if (!description.trim()) return "Job description is required.";
-    if (!city.trim() || !state.trim()) return "City and State are required.";
+    if (!location.state_name.trim()) return "State / Union Territory is required.";
+    if (!location.city_name.trim()) return "City / Town is required.";
+    if (location.pin_code && !/^\d{6}$/.test(location.pin_code)) {
+      return "PIN code must be a valid 6-digit Indian postal code.";
+    }
     if (action === "PUBLISH_NOW" && closingDate && closingDate < new Date().toISOString().slice(0, 10)) {
       return "Application deadline cannot be in the past when publishing.";
     }
@@ -152,6 +233,58 @@ export function AdminCreateJobPage() {
     setErrorMsg("");
     setSubmitting(true);
     try {
+      const locationPayload = {
+        country_ref: location.country_id,
+        state_ref: location.state_id,
+        district_ref: location.district_id,
+        city_ref: location.city_id,
+        area_ref: location.area_id,
+        country: location.country_name.trim() || "India",
+        state: location.state_name.trim(),
+        district: location.district_name.trim(),
+        city: location.city_name.trim(),
+        area_location: location.area_name.trim(),
+        pin_code: location.pin_code.trim(),
+      };
+
+      if (editJobId) {
+        await apiClient.patch(`/jobs/admin-moderation/${editJobId}/`, {
+          title: title.trim(),
+          description: description.trim(),
+          track,
+          category_name: categoryName.trim(),
+          subject_or_department: subjectOrDept.trim(),
+          institution_type: institutionType.trim(),
+          board_curriculum: boardCurriculum.trim(),
+          ...locationPayload,
+          work_mode: workMode,
+          employment_type: employmentType,
+          number_of_openings: numberOfOpenings ? Number(numberOfOpenings) : null,
+          min_experience_years: Number(minExp || 0),
+          max_experience_years: maxExp ? Number(maxExp) : null,
+          qualification_required: qualification.trim(),
+          salary_min: salaryMin ? Number(salaryMin) : null,
+          salary_max: salaryMax ? Number(salaryMax) : null,
+          salary_period: salaryPeriod,
+          is_salary_negotiable: isSalaryNegotiable,
+          hide_salary: hideSalary,
+          is_immediate_joining: isImmediateJoining,
+          has_accommodation: hasAccommodation,
+          has_food: hasFood,
+          interview_mode: interviewMode.trim(),
+          closing_date: closingDate || null,
+          contact_email: contactEmail.trim(),
+          contact_phone: contactPhone.trim(),
+          application_instructions: applicationInstructions.trim(),
+          required_skills: splitLines(skillsText),
+          responsibilities: responsibilitiesText.split("\n").map((s) => s.trim()).filter(Boolean),
+          benefits: splitLines(benefitsText),
+          is_featured: isFeatured,
+        });
+        navigate("/admin/jobs");
+        return;
+      }
+
       await apiClient.post("/jobs/admin-moderation/admin-create/", {
         publishing_mode: publishingMode,
         organisation_id: publishingMode === "ON_BEHALF_OF_RECRUITER" ? selectedOrg?.id : null,
@@ -163,11 +296,7 @@ export function AdminCreateJobPage() {
         subject_or_department: subjectOrDept.trim(),
         institution_type: institutionType.trim(),
         board_curriculum: boardCurriculum.trim(),
-        country: country.trim() || "India",
-        state: state.trim(),
-        city: city.trim(),
-        area_location: areaLocation.trim(),
-        pin_code: pinCode.trim(),
+        ...locationPayload,
         work_mode: workMode,
         employment_type: employmentType,
         number_of_openings: numberOfOpenings ? Number(numberOfOpenings) : null,
@@ -387,8 +516,6 @@ export function AdminCreateJobPage() {
                             type="button"
                             onClick={() => {
                               setSelectedOrg(org);
-                              if (!city) setCity(org.city || "");
-                              if (!state) setState(org.state || "");
                               if (!institutionType) setInstitutionType(org.organisation_type || "");
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between rounded-sm border p-3 text-left transition-colors ${
@@ -540,27 +667,14 @@ export function AdminCreateJobPage() {
           {step === 4 && (
             <div className="space-y-4">
               <h2 className="text-base font-bold text-[#102B50]">Location &amp; Compensation</h2>
+              <IndiaLocationSelector
+                value={location}
+                onChange={setLocation}
+                canManageDirect={canManageLocationsDirect}
+                pinCodeError={pinCodeError}
+                onPinCodeErrorChange={setPinCodeError}
+              />
               <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Country</label>
-                  <Input value={country} onChange={(e) => setCountry(e.target.value)} className="h-9 text-xs" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">State *</label>
-                  <Input value={state} onChange={(e) => setState(e.target.value)} className="h-9 text-xs" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">City *</label>
-                  <Input value={city} onChange={(e) => setCity(e.target.value)} className="h-9 text-xs" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Area / Locality</label>
-                  <Input value={areaLocation} onChange={(e) => setAreaLocation(e.target.value)} className="h-9 text-xs" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">PIN Code</label>
-                  <Input value={pinCode} onChange={(e) => setPinCode(e.target.value)} className="h-9 text-xs" />
-                </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Work Mode</label>
                   <select value={workMode} onChange={(e) => setWorkMode(e.target.value)} className="h-9 w-full rounded-sm border border-slate-300 bg-white px-2.5 text-xs">
@@ -569,8 +683,6 @@ export function AdminCreateJobPage() {
                     <option value="REMOTE">Remote</option>
                   </select>
                 </div>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Min Salary (INR)</label>
                   <Input type="number" min={0} value={salaryMin} onChange={(e) => setSalaryMin(e.target.value)} className="h-9 text-xs" />
@@ -579,6 +691,8 @@ export function AdminCreateJobPage() {
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Max Salary (INR)</label>
                   <Input type="number" min={0} value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} className="h-9 text-xs" />
                 </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">Salary Period</label>
                   <select value={salaryPeriod} onChange={(e) => setSalaryPeriod(e.target.value)} className="h-9 w-full rounded-sm border border-slate-300 bg-white px-2.5 text-xs">
@@ -648,7 +762,11 @@ export function AdminCreateJobPage() {
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-600">
-                  <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {city || "City"}, {state || "State"} ({workMode})</span>
+                  <span className="flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5" />{" "}
+                    {formatLocationSummary(location) || "Location not specified"}
+                    {location.pin_code ? ` - ${location.pin_code}` : ""} ({workMode})
+                  </span>
                   <span>Experience: {minExp}{maxExp ? `–${maxExp}` : "+"} yrs</span>
                   {!hideSalary && (salaryMin || salaryMax) && (
                     <span>Salary: ₹{salaryMin || "—"} – ₹{salaryMax || "—"} ({salaryPeriod})</span>

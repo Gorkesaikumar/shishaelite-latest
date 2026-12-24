@@ -20,7 +20,7 @@ export interface MegaMenuFeatured {
 }
 
 export interface MegaMenuConfig {
-  id: "who-we-are" | "employer-solutions";
+  id: "employer-solutions";
   triggerLabel: string;
   ariaLabel: string;
   categories: MegaMenuCategory[];
@@ -54,41 +54,6 @@ export const JOBS_MENU_ITEMS: NavDropdownItem[] = [
     to: "/leadership-jobs",
   },
 ];
-
-export const WHO_WE_ARE_MEGA_MENU: MegaMenuConfig = {
-  id: "who-we-are",
-  triggerLabel: "Who we are",
-  ariaLabel: "Who we are mega menu",
-  categories: [
-    {
-      id: "purpose-values",
-      label: "Purpose & Values",
-      services: [
-        { label: "What we believe in", to: "/about" },
-        { label: "Our Vision & Mission", to: "/about" },
-        { label: "Core Values", to: "/about" },
-      ],
-    },
-    {
-      id: "leadership-team",
-      label: "Leadership Team",
-      services: [
-        { label: "Leadership Team", to: "/about" },
-        { label: "Executive Leadership", to: "/about" },
-        { label: "Our Approach", to: "/about" },
-      ],
-    },
-  ],
-  featured: {
-    eyebrow: "Featured",
-    headingLine1: "WHAT'S NEXT",
-    headingHighlight: "FOR EDUCATION?",
-    description:
-      "We partner with institutions to build stronger teams, smarter systems, and the future of learning.",
-    ctaLabel: "Discover our approach",
-    ctaTo: "/about",
-  },
-};
 
 export const EMPLOYER_SOLUTIONS_MEGA_MENU: MegaMenuConfig = {
   id: "employer-solutions",

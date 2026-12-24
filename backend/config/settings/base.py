@@ -37,6 +37,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "apps.accounts",
     "apps.taxonomy",
+    "apps.locations",
     "apps.candidates",
     "apps.employers",
     "apps.institutions",

@@ -1,6 +1,83 @@
+import re
 from rest_framework import serializers
+from apps.locations.models import AreaLocality, CityOrTown, Country, District, StateOrUT
 from .models import Job
 from .services import get_allowed_actions
+
+PIN_CODE_RE = re.compile(r"^\d{6}$")
+
+
+def validate_and_resolve_location_hierarchy(attrs: dict, instance: Job | None = None) -> dict:
+    """
+    Revalidate dependent location hierarchy on the backend and sync readable location strings.
+    Preserves backward compatibility for legacy string-only payloads.
+    """
+    country_ref = attrs.get("country_ref") if "country_ref" in attrs else getattr(instance, "country_ref", None)
+    state_ref = attrs.get("state_ref") if "state_ref" in attrs else getattr(instance, "state_ref", None)
+    district_ref = attrs.get("district_ref") if "district_ref" in attrs else getattr(instance, "district_ref", None)
+    city_ref = attrs.get("city_ref") if "city_ref" in attrs else getattr(instance, "city_ref", None)
+    area_ref = attrs.get("area_ref") if "area_ref" in attrs else getattr(instance, "area_ref", None)
+
+    if state_ref and country_ref and state_ref.country_id != country_ref.id:
+        raise serializers.ValidationError(
+            {"state_ref": "Selected State / Union Territory does not belong to the selected Country."}
+        )
+    if district_ref and state_ref and district_ref.state_id != state_ref.id:
+        raise serializers.ValidationError(
+            {"district_ref": "Selected District does not belong to the selected State / Union Territory."}
+        )
+    if district_ref and not state_ref:
+        state_ref = district_ref.state
+        attrs["state_ref"] = state_ref
+    if city_ref and district_ref and city_ref.district_id != district_ref.id:
+        raise serializers.ValidationError(
+            {"city_ref": "Selected City / Town does not belong to the selected District."}
+        )
+    if city_ref and not district_ref:
+        district_ref = city_ref.district
+        attrs["district_ref"] = district_ref
+        if not state_ref:
+            state_ref = district_ref.state
+            attrs["state_ref"] = state_ref
+    if area_ref and city_ref and area_ref.city_id != city_ref.id:
+        raise serializers.ValidationError(
+            {"area_ref": "Selected Area / Locality does not belong to the selected City / Town."}
+        )
+    if area_ref and not city_ref:
+        city_ref = area_ref.city
+        attrs["city_ref"] = city_ref
+        if not district_ref:
+            district_ref = city_ref.district
+            attrs["district_ref"] = district_ref
+        if not state_ref:
+            state_ref = district_ref.state
+            attrs["state_ref"] = state_ref
+    if state_ref and not country_ref:
+        country_ref = state_ref.country
+        attrs["country_ref"] = country_ref
+
+    # Sync readable location fields from authoritative FKs when provided
+    if country_ref:
+        attrs["country"] = country_ref.name
+    if state_ref:
+        attrs["state"] = state_ref.name
+    if district_ref:
+        attrs["district"] = district_ref.name
+    if city_ref:
+        attrs["city"] = city_ref.name
+    if area_ref:
+        attrs["area_location"] = area_ref.name
+
+    # Validate Indian 6-digit PIN code when provided
+    if "pin_code" in attrs:
+        pin = (attrs.get("pin_code") or "").strip()
+        if pin and not PIN_CODE_RE.match(pin):
+            raise serializers.ValidationError(
+                {"pin_code": "PIN code must be a valid 6-digit Indian postal code."}
+            )
+        attrs["pin_code"] = pin
+
+    return attrs
 
 
 class JobSerializer(serializers.ModelSerializer):
@@ -13,6 +90,7 @@ class JobSerializer(serializers.ModelSerializer):
     is_platform_org = serializers.BooleanField(source="organisation.is_platform", read_only=True)
     application_count = serializers.IntegerField(source="applications.count", read_only=True)
     is_expired = serializers.BooleanField(read_only=True)
+    formatted_location = serializers.CharField(read_only=True)
 
     class Meta:
         model = Job
@@ -38,7 +116,7 @@ class JobSerializer(serializers.ModelSerializer):
         salary_max = attrs.get("salary_max")
         if salary_min and salary_max and salary_min > salary_max:
             raise serializers.ValidationError("Minimum salary cannot exceed maximum salary.")
-        return attrs
+        return validate_and_resolve_location_hierarchy(attrs, instance=self.instance)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -65,6 +143,7 @@ class AdminJobSerializer(serializers.ModelSerializer):
     is_platform_org = serializers.BooleanField(source="organisation.is_platform", read_only=True)
     application_count = serializers.IntegerField(source="applications.count", read_only=True)
     is_expired = serializers.BooleanField(read_only=True)
+    formatted_location = serializers.CharField(read_only=True)
     posted_by_name = serializers.CharField(source="posted_by.full_name", read_only=True, default="")
     approved_by_name = serializers.CharField(source="approved_by.full_name", read_only=True, default="")
     published_by_name = serializers.CharField(source="published_by.full_name", read_only=True, default="")
@@ -83,6 +162,9 @@ class AdminJobSerializer(serializers.ModelSerializer):
             "published_by",
             "published_at",
         ]
+
+    def validate(self, attrs):
+        return validate_and_resolve_location_hierarchy(attrs, instance=self.instance)
 
     def get_organisation_verified(self, obj):
         return obj.organisation.verification_status == "VERIFIED"
@@ -123,9 +205,25 @@ class AdminCreateJobSerializer(serializers.Serializer):
     reporting_designation = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     institution_type = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     board_curriculum = serializers.CharField(max_length=80, required=False, allow_blank=True, default="")
+    country_ref = serializers.PrimaryKeyRelatedField(
+        queryset=Country.objects.all(), required=False, allow_null=True
+    )
+    state_ref = serializers.PrimaryKeyRelatedField(
+        queryset=StateOrUT.objects.all(), required=False, allow_null=True
+    )
+    district_ref = serializers.PrimaryKeyRelatedField(
+        queryset=District.objects.all(), required=False, allow_null=True
+    )
+    city_ref = serializers.PrimaryKeyRelatedField(
+        queryset=CityOrTown.objects.all(), required=False, allow_null=True
+    )
+    area_ref = serializers.PrimaryKeyRelatedField(
+        queryset=AreaLocality.objects.all(), required=False, allow_null=True
+    )
     country = serializers.CharField(max_length=80, required=False, allow_blank=True, default="India")
-    state = serializers.CharField(max_length=100)
-    city = serializers.CharField(max_length=100)
+    state = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    district = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     area_location = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
     pin_code = serializers.CharField(max_length=12, required=False, allow_blank=True, default="")
     work_mode = serializers.ChoiceField(choices=Job.WorkMode.choices, default=Job.WorkMode.ON_SITE)
@@ -160,6 +258,11 @@ class AdminCreateJobSerializer(serializers.Serializer):
         smax = attrs.get("salary_max")
         if smin is not None and smax is not None and smin > smax:
             raise serializers.ValidationError({"salary_max": "Maximum salary must be greater than or equal to minimum salary."})
+        attrs = validate_and_resolve_location_hierarchy(attrs)
+        if not (attrs.get("state") or "").strip():
+            raise serializers.ValidationError({"state": "State / Union Territory is required."})
+        if not (attrs.get("city") or "").strip():
+            raise serializers.ValidationError({"city": "City / Town is required."})
         return attrs
 
 

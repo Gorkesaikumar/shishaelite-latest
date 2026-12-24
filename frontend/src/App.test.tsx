@@ -23,12 +23,12 @@ describe("ShikshaElite App", () => {
     expect(screen.getByRole("link", { name: /Explore Non-Teaching Jobs/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Explore Leadership Jobs/i })).toBeInTheDocument();
 
-    // Updated 9-item header navigation
+    // Updated header navigation (Who We Are removed)
     const mainNav = within(screen.getByRole("navigation", { name: /Main navigation/i }));
     const header = within(screen.getByRole("banner"));
     const jobsBtn = mainNav.getByRole("button", { name: /^Jobs$/i });
     expect(jobsBtn).toBeInTheDocument();
-    expect(mainNav.getByRole("button", { name: /^Who we are$/i })).toBeInTheDocument();
+    expect(mainNav.queryByRole("button", { name: /^Who we are$/i })).not.toBeInTheDocument();
     const employerSolutionsBtn = mainNav.getByRole("button", { name: /^Employer Solutions$/i });
     expect(employerSolutionsBtn).toBeInTheDocument();
     expect(mainNav.queryByRole("button", { name: /^What we do$/i })).not.toBeInTheDocument();
@@ -87,8 +87,9 @@ describe("ShikshaElite App", () => {
     expect(screen.getByText(/Find your next opportunity\./i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Search Jobs/i })).toBeInTheDocument();
     expect(screen.getByText(/ONE ECOSYSTEM\. TWO PATHS\./i)).toBeInTheDocument();
-    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Admin Portal$/i })).toHaveAttribute("href", "/admin/login");
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.queryByRole("link", { name: /^Who We Are$/i })).not.toBeInTheDocument();
+    expect(footer.getByRole("link", { name: /^Admin Portal$/i })).toHaveAttribute("href", "/admin/login");
   });
 
   it("renders /admin/login without public footer", () => {

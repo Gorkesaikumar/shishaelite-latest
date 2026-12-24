@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminLayout } from "./AdminLayout";
+import { TeacherTalentNetworkPanel } from "./TeacherTalentNetworkPanel";
 import type { Job, JobApplication, PaginatedResponse, TaxonomyBundle, User } from "@/types";
 
 export type AdminSection =
@@ -58,7 +59,10 @@ const sectionMeta: Record<AdminSection, { title: string; subtitle: string }> = {
   "jobs-rejected": { title: "Rejected Jobs", subtitle: "Vacancies rejected during moderation." },
   "jobs-expired": { title: "Expired Jobs", subtitle: "Vacancies past their closing date." },
   employers: { title: "Employers & Institutions", subtitle: "Verify schools, colleges, and educational trusts." },
-  candidates: { title: "Candidate Directory", subtitle: "Manage registered educators and account status." },
+  candidates: {
+    title: "Teacher Talent Network",
+    subtitle: "Monitor teacher registrations, explore candidate profiles and manage your educator talent database.",
+  },
   applications: { title: "Application Management", subtitle: "Track candidate applications across institutions." },
   taxonomy: { title: "Categories & Taxonomy", subtitle: "Manage teaching, non-teaching, leadership & master lists." },
   notifications: { title: "Notifications & Email Templates", subtitle: "Inspect notification templates and delivery logs." },
@@ -1672,50 +1676,8 @@ export function AdminDashboardPage({ section = "overview" }: { section?: AdminSe
         </Card>
       )}
 
-      {/* CANDIDATES */}
-      {section === "candidates" && (
-        <Card className="rounded-sm border-[#E5E9F0] shadow-none">
-          <CardContent className="p-6">
-            <Input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search candidate name, email, city..."
-              className="mb-4 max-w-sm"
-            />
-            <div className="space-y-3">
-              {candidates?.results?.length ? (
-                candidates.results.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-4 border border-slate-200 p-4"
-                  >
-                    <div>
-                      <p className="text-sm font-bold text-[#102B50]">{c.full_name}</p>
-                      <p className="text-xs text-slate-500">
-                        {c.email} • {c.primary_category} • {c.city || "Location not set"} • Completeness:{" "}
-                        {c.completeness_score}%
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={c.is_email_verified ? "success" : "warning"}>
-                        {c.is_email_verified ? "Email Verified" : "Unverified"}
-                      </Badge>
-                      <Link to={`/admin/candidates/${c.id}`}>
-                        <Button size="sm" variant="primary" className="gap-1.5 rounded-sm">
-                          <UserIcon className="h-3.5 w-3.5" />
-                          View Candidate Profile
-                        </Button>
-                      </Link>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-500">No candidates found.</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {/* CANDIDATES / TEACHER TALENT NETWORK */}
+      {section === "candidates" && <TeacherTalentNetworkPanel />}
 
       {/* APPLICATIONS */}
       {section === "applications" && (

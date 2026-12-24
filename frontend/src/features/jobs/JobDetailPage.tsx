@@ -156,7 +156,7 @@ export function JobDetailPage() {
               <p className="mt-1.5 flex items-center gap-1.5 text-sm text-[#475569]">
                 <MapPin className="h-4 w-4 shrink-0 text-[#2459A6]" />
                 <span>
-                  {job.city}, {job.state}
+                  {job.formatted_location || `${job.city}, ${job.state}`}
                   {job.country ? `, ${job.country}` : ""}
                 </span>
               </p>

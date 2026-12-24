@@ -72,7 +72,7 @@ export function JobCard({ job }: { job: Job }) {
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.5} />
-            {job.city}, {job.state}
+            {job.formatted_location || `${job.city}, ${job.state}`}
           </span>
           <span className="inline-flex items-center gap-1.5 tabular-nums">
             <Briefcase className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.5} />

@@ -623,8 +623,25 @@ class AdminCandidateViewSet(viewsets.ReadOnlyModelViewSet):
     )
     serializer_class = CandidateProfileSerializer
     permission_classes = [has_admin_permission("candidates.view")]
-    search_fields = ["user__full_name", "user__email", "current_designation", "city", "state"]
-    filterset_fields = ["primary_category", "profile_visibility"]
+    search_fields = [
+        "candidate_code",
+        "user__full_name",
+        "user__email",
+        "user__mobile_number",
+        "whatsapp_number",
+        "current_designation",
+        "previous_institution",
+        "city",
+        "state",
+    ]
+    filterset_fields = [
+        "primary_category",
+        "candidate_category",
+        "status",
+        "total_experience_range",
+        "willing_to_relocate",
+        "profile_visibility",
+    ]
 
     def get_serializer_class(self):
         if self.action in ("retrieve", "profile"):

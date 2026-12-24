@@ -67,7 +67,43 @@ class Job(models.Model):
 
     institution_type = models.CharField(max_length=100, blank=True, db_index=True)
     board_curriculum = models.CharField(max_length=80, blank=True, db_index=True)
+    country_ref = models.ForeignKey(
+        "locations.Country",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="jobs",
+    )
+    state_ref = models.ForeignKey(
+        "locations.StateOrUT",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="jobs",
+    )
+    district_ref = models.ForeignKey(
+        "locations.District",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="jobs",
+    )
+    city_ref = models.ForeignKey(
+        "locations.CityOrTown",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="jobs",
+    )
+    area_ref = models.ForeignKey(
+        "locations.AreaLocality",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="jobs",
+    )
     city = models.CharField(max_length=100, db_index=True)
+    district = models.CharField(max_length=120, blank=True, default="", db_index=True)
     state = models.CharField(max_length=100, db_index=True)
     country = models.CharField(max_length=80, default="India")
     area_location = models.CharField(max_length=150, blank=True)
@@ -156,6 +192,21 @@ class Job(models.Model):
     @property
     def is_expired(self) -> bool:
         return bool(self.closing_date and self.closing_date < timezone.localdate())
+
+    @property
+    def formatted_location(self) -> str:
+        """Display formatted location using only available valid parts."""
+        parts = []
+        area_val = (self.area_ref.name if self.area_ref_id and self.area_ref else self.area_location or "").strip()
+        city_val = (self.city_ref.name if self.city_ref_id and self.city_ref else self.city or "").strip()
+        dist_val = (self.district_ref.name if self.district_ref_id and self.district_ref else self.district or "").strip()
+        state_val = (self.state_ref.name if self.state_ref_id and self.state_ref else self.state or "").strip()
+        country_val = (self.country_ref.name if self.country_ref_id and self.country_ref else self.country or "India").strip()
+
+        for val in (area_val, city_val, dist_val, state_val, country_val):
+            if val and val.lower() not in {p.lower() for p in parts}:
+                parts.append(val)
+        return ", ".join(parts)
 
     def __str__(self):
         return f"{self.title} - {self.organisation.name}"

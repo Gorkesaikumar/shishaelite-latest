@@ -16,6 +16,7 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   PenTool,
   ReceiptText,
@@ -70,6 +71,7 @@ const adminNavGroups: NavGroup[] = [
     heading: "Platform",
     items: [
       { label: "Categories & Taxonomy", to: "/admin/taxonomy", icon: FolderTree, roles: ["SUPER_ADMIN", "ADMIN"] },
+      { label: "Locations Master", to: "/admin/locations", icon: MapPin, roles: ["SUPER_ADMIN", "ADMIN"] },
       { label: "Notifications & Templates", to: "/admin/notifications", icon: Bell, roles: ["SUPER_ADMIN", "ADMIN"] },
       { label: "Reports & Analytics", to: "/admin/reports", icon: BarChart3, roles: ["SUPER_ADMIN", "ADMIN"] },
     ],

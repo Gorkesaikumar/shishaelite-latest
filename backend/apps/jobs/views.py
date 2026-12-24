@@ -47,7 +47,15 @@ class PublicJobViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         today = timezone.localdate()
         return (
-            Job.objects.select_related("organisation", "branch")
+            Job.objects.select_related(
+                "organisation",
+                "branch",
+                "country_ref",
+                "state_ref",
+                "district_ref",
+                "city_ref",
+                "area_ref",
+            )
             .filter(
                 status=Job.Status.ACTIVE,
                 organisation__verification_status="VERIFIED",
@@ -255,7 +263,18 @@ class AdminJobModerationViewSet(viewsets.ModelViewSet):
     """Admin job moderation, strict approval transitions, and direct/on-behalf job publishing."""
 
     queryset = (
-        Job.objects.select_related("organisation", "posted_by", "approved_by", "published_by", "moderated_by")
+        Job.objects.select_related(
+            "organisation",
+            "posted_by",
+            "approved_by",
+            "published_by",
+            "moderated_by",
+            "country_ref",
+            "state_ref",
+            "district_ref",
+            "city_ref",
+            "area_ref",
+        )
         .all()
     )
     serializer_class = AdminJobSerializer
@@ -526,8 +545,14 @@ class AdminJobModerationViewSet(viewsets.ModelViewSet):
             reporting_designation=d.get("reporting_designation", ""),
             institution_type=d.get("institution_type") or org.organisation_type,
             board_curriculum=d.get("board_curriculum", ""),
+            country_ref=d.get("country_ref"),
+            state_ref=d.get("state_ref"),
+            district_ref=d.get("district_ref"),
+            city_ref=d.get("city_ref"),
+            area_ref=d.get("area_ref"),
             country=d.get("country", "India"),
             state=d["state"],
+            district=d.get("district", ""),
             city=d["city"],
             area_location=d.get("area_location", ""),
             pin_code=d.get("pin_code", ""),

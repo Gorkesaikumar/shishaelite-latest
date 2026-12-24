@@ -36,8 +36,15 @@ export interface Job {
   institution_type: string;
   board_curriculum: string;
   city: string;
+  district?: string;
   state: string;
   pin_code: string;
+  formatted_location?: string;
+  country_ref?: string | null;
+  state_ref?: string | null;
+  district_ref?: string | null;
+  city_ref?: string | null;
+  area_ref?: string | null;
   work_mode: "ON_SITE" | "HYBRID" | "REMOTE";
   min_experience_years: number;
   max_experience_years: number | null;

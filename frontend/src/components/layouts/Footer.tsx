@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 
 const platformLinks = [
-  { label: "Who We Are", to: "/about" },
   { label: "Our Services", to: "/institutions" },
   { label: "Educator Careers", to: "/jobs" },
   { label: "Find Jobs", to: "/jobs" },

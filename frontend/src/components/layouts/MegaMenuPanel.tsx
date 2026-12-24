@@ -18,7 +18,6 @@ export function MegaMenuPanel({
     config.categories.find((cat) => cat.id === activeCategoryId) ?? config.categories[0];
 
   const featured = activeCategory.featured ?? config.featured;
-  const isWhoWeAre = config.id === "who-we-are";
 
   return (
     <div
@@ -74,7 +73,7 @@ export function MegaMenuPanel({
           aria-label={`${activeCategory.label} links`}
           className="border-r border-white/10 px-8 py-12 xl:px-12"
         >
-          <ul className={isWhoWeAre ? "space-y-8" : "space-y-7"}>
+          <ul className="space-y-7">
             {activeCategory.services.map((service) => (
               <li key={`${activeCategory.id}-${service.label}`}>
                 <Link

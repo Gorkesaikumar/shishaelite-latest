@@ -147,11 +147,51 @@ class AdminCandidateDetailSerializer(serializers.ModelSerializer):
     photo = serializers.SerializerMethodField()
     completion = serializers.SerializerMethodField()
     applications_count = serializers.SerializerMethodField()
+    talent_profile = serializers.SerializerMethodField()
 
     class Meta:
         model = CandidateProfile
         fields = "__all__"
         read_only_fields = ["user", "completeness_score", "updated_at"]
+
+    def get_talent_profile(self, obj):
+        from .teacher_registration_serializers import (
+            CandidateConsentSerializer,
+            CandidateLocationPreferenceReadSerializer,
+            CandidateStatusHistorySerializer,
+            CareerPreferenceSerializer,
+            EligibilityCertificateSerializer,
+            RecruiterNoteSerializer,
+            TeachingQualificationSerializer,
+        )
+
+        return {
+            "candidate_code": obj.candidate_code,
+            "candidate_category": obj.candidate_category,
+            "status": obj.status,
+            "teaching_qualification": TeachingQualificationSerializer(
+                obj.teaching_qualification
+            ).data
+            if hasattr(obj, "teaching_qualification")
+            else None,
+            "eligibility_certificates": EligibilityCertificateSerializer(
+                obj.eligibility_certificates.all(), many=True
+            ).data,
+            "career_preference": CareerPreferenceSerializer(obj.career_preference).data
+            if hasattr(obj, "career_preference")
+            else None,
+            "location_preferences": CandidateLocationPreferenceReadSerializer(
+                obj.location_preferences.prefetch_related("areas").select_related("city"),
+                many=True,
+            ).data,
+            "consents": CandidateConsentSerializer(obj.consents.all(), many=True).data,
+            "status_history": CandidateStatusHistorySerializer(
+                obj.status_history.all(), many=True
+            ).data,
+            "recruiter_notes": RecruiterNoteSerializer(
+                obj.recruiter_notes.all(), many=True
+            ).data,
+        }
 
     def _get_primary_resume(self, obj):
         resumes = [d for d in obj.documents.all() if d.doc_type == CandidateDocument.DocType.RESUME]
