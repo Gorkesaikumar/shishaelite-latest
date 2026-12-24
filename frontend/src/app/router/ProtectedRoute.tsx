@@ -12,11 +12,13 @@ function resolveLoginPath(pathname: string, portalLoginPath?: string): string {
 
 export function ProtectedRoute({
   allowedRoles,
+  allowSuperuser = false,
   portalLoginPath,
   portalLabel = "this portal",
   children,
 }: {
   allowedRoles: UserRole[];
+  allowSuperuser?: boolean;
   portalLoginPath?: string;
   portalLabel?: string;
   children: React.ReactNode;
@@ -37,7 +39,8 @@ export function ProtectedRoute({
     return <Navigate to={`${loginPath}?next=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
-  if (!allowedRoles.includes(user.role)) {
+  const roleAllowed = allowedRoles.includes(user.role) || (allowSuperuser && Boolean(user.is_superuser));
+  if (!roleAllowed) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center bg-[#F3F6FA] px-4 py-12">
         <div className="w-full max-w-md border border-[#E2E8F0] border-t-4 border-t-[#F5B400] bg-white p-8 text-center shadow-sm">
@@ -99,6 +102,7 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
   return (
     <ProtectedRoute
       allowedRoles={["SUPER_ADMIN", "ADMIN", "MODERATOR"]}
+      allowSuperuser
       portalLoginPath="/admin/login"
       portalLabel="the Admin Portal"
     >

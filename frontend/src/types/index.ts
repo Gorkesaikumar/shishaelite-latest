@@ -16,6 +16,8 @@ export interface User {
   preferred_language: string;
   is_email_verified: boolean;
   is_mobile_verified: boolean;
+  is_staff?: boolean;
+  is_superuser?: boolean;
   consent_accepted: boolean;
   date_joined: string;
   organisation_id: string | null;

@@ -20,6 +20,8 @@ class UserSerializer(serializers.ModelSerializer):
             "preferred_language",
             "is_email_verified",
             "is_mobile_verified",
+            "is_staff",
+            "is_superuser",
             "consent_accepted",
             "date_joined",
             "last_login",
@@ -32,6 +34,8 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "is_email_verified",
             "is_mobile_verified",
+            "is_staff",
+            "is_superuser",
             "date_joined",
             "last_login",
         ]

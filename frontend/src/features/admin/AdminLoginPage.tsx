@@ -18,6 +18,11 @@ type AdminLoginValues = z.infer<typeof adminLoginSchema>;
 
 const ADMIN_PORTAL_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
 
+function isAuthorizedAdminUser(user: { role?: string; is_superuser?: boolean } | null | undefined): boolean {
+  if (!user) return false;
+  return Boolean(user.is_superuser || (user.role && ADMIN_PORTAL_ROLES.has(user.role)));
+}
+
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const { user, refetchUser } = useAuth();
@@ -25,7 +30,7 @@ export function AdminLoginPage() {
   const [serverError, setServerError] = useState("");
 
   useEffect(() => {
-    if (user && ADMIN_PORTAL_ROLES.has(user.role)) {
+    if (isAuthorizedAdminUser(user)) {
       navigate("/admin/dashboard", { replace: true });
     }
   }, [user, navigate]);
@@ -41,10 +46,19 @@ export function AdminLoginPage() {
   const onSubmit = async (values: AdminLoginValues) => {
     setServerError("");
     try {
-      const res = await apiClient.post("/admin/auth/login/", values);
-      const role = res.data?.user?.role;
+      const res = await apiClient.post("/admin/auth/login/", {
+        email: values.email.trim(),
+        password: values.password,
+      });
+      const responseUser = res.data?.user;
       const portal = res.data?.portal;
-      if (!ADMIN_PORTAL_ROLES.has(role) || (portal && portal !== "admin")) {
+      if (!isAuthorizedAdminUser(responseUser) || (portal && portal !== "admin")) {
+        console.warn("[AdminLogin] Portal authorization check failed", {
+          endpoint: "/admin/auth/login/",
+          status: res.status,
+          portal,
+          role: responseUser?.role,
+        });
         setAccessToken(null);
         setServerError(
           "Unable to sign in to this portal. Please check your credentials or use the correct login portal."
@@ -55,6 +69,15 @@ export function AdminLoginPage() {
       await refetchUser();
       navigate("/admin/dashboard", { replace: true });
     } catch (err: any) {
+      const status = err?.response?.status;
+      const errorCode = err?.response?.data?.errors?.detail?.code || err?.response?.data?.status_code;
+      const correlationId = err?.response?.data?.correlation_id;
+      console.warn("[AdminLogin] Request failed", {
+        endpoint: "/admin/auth/login/",
+        status: status ?? "network_error",
+        errorCode,
+        correlationId,
+      });
       setAccessToken(null);
       setServerError(
         err?.response?.data?.detail ||
