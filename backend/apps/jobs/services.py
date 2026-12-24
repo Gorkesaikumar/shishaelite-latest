@@ -122,7 +122,7 @@ def transition_job_status(
 
     with transaction.atomic():
         job = (
-            Job.objects.select_for_update()
+            Job.objects.select_for_update(of=("self",))
             .select_related("organisation", "posted_by")
             .get(pk=job_id)
         )

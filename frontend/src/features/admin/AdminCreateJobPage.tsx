@@ -143,6 +143,7 @@ export function AdminCreateJobPage() {
   };
 
   const handleSubmit = async (publishAction: "SAVE_DRAFT" | "SUBMIT_FOR_APPROVAL" | "PUBLISH_NOW") => {
+    if (submitting) return;
     const err = validateBeforeSubmit(publishAction);
     if (err) {
       setErrorMsg(err);
@@ -193,11 +194,27 @@ export function AdminCreateJobPage() {
       });
       navigate("/admin/jobs");
     } catch (e: unknown) {
-      const resp = (e as { response?: { data?: { message?: string; detail?: string } } })?.response?.data;
-      const msg =
-        (typeof resp?.message === "string" && resp.message) ||
-        (typeof resp?.detail === "string" && resp.detail) ||
-        (resp ? JSON.stringify(resp) : "Failed to create job.");
+      const errObj = e as {
+        response?: {
+          status?: number;
+          data?: { message?: string; detail?: string; correlation_id?: string };
+        };
+      };
+      const status = errObj?.response?.status;
+      const resp = errObj?.response?.data;
+      let msg = "";
+      if (status === 401) {
+        msg = "Your session has expired. Please log in again.";
+      } else if (status === 403) {
+        msg = "You do not have permission to publish this job.";
+      } else if (resp?.correlation_id) {
+        msg = `We couldn't publish your job. Please try again later. Reference ID: ${resp.correlation_id}`;
+      } else {
+        msg =
+          (typeof resp?.message === "string" && resp.message) ||
+          (typeof resp?.detail === "string" && resp.detail) ||
+          (resp ? JSON.stringify(resp) : "Failed to create job. Please try again.");
+      }
       setErrorMsg(msg);
     } finally {
       setSubmitting(false);
