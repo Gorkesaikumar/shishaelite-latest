@@ -1,0 +1,23 @@
+/* ShikshaElite Original Design System Tokens (Scoped for non-homepage views)
+ * Preserves the exact visual language of https://shikshaelite.com without
+ * altering any global styles or tokens used by the protected HomePage.
+ */
+:root {
+  --se-ds-navy: #071B4D;
+  --se-ds-navy-card: #051024;
+  --se-ds-navy-hover: #102B64;
+  --se-ds-navy-deep: #0A1F44;
+  --se-ds-gold: #F4B400;
+  --se-ds-gold-warm: #FFB400;
+  --se-ds-black: #000000;
+  --se-ds-surface-black: #050505;
+  --se-ds-white: #FFFFFF;
+  --se-ds-bg-light: #F5F7FA;
+  --se-ds-bg-subtle: #F8FAFC;
+  --se-ds-border-light: #E5E7EB;
+  --se-ds-border-dark: rgba(255, 255, 255, 0.1);
+  --se-ds-text-dark: #071B4D;
+  --se-ds-text-muted: #6B7280;
+  --se-ds-text-muted-light: #9CA3AF;
+  --se-ds-text-blue-light: #DBEAFE;
+}

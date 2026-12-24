@@ -1,0 +1,24 @@
+{% extends "emails/base.html" %}
+{% block content %}
+  <h1 style="margin:0 0 16px 0;font-size:22px;font-weight:800;color:#102B50;">
+    Verify Your Email Address
+  </h1>
+  <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#334155;">
+    Hi {{ first_name }}, please confirm your email address for your ShikshaElite account by clicking the button below.
+  </p>
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;">
+    <tr>
+      <td style="background-color:#2459A6;border-radius:4px;">
+        <a href="{{ verification_url }}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;">
+          Verify My Email
+        </a>
+      </td>
+    </tr>
+  </table>
+  <p style="margin:0 0 12px 0;font-size:12px;line-height:1.5;color:#64748B;">
+    This link expires in {{ expiry_hours }} hours. If you did not request this email, you can safely ignore it.
+  </p>
+  <p style="margin:0;font-size:12px;word-break:break-all;color:#2459A6;">
+    <a href="{{ verification_url }}" style="color:#2459A6;">{{ verification_url }}</a>
+  </p>
+{% endblock %}

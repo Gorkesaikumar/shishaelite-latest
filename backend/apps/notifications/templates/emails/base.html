@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ subject|default:"ShikshaElite" }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F5F7FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1E293B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F5F7FA;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #E5E9F0;border-top:4px solid #F5B400;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#102B50;padding:24px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td>
+                    <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">Shiksha<span style="color:#F5B400;">Elite</span></span>
+                  </td>
+                  <td align="right" style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#CBD5E1;">
+                    Education Careers Platform
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Content -->
+          <tr>
+            <td style="padding:32px;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#F8FAFC;border-top:1px solid #E5E9F0;padding:20px 32px;font-size:12px;color:#64748B;line-height:1.6;">
+              <p style="margin:0 0 6px 0;">
+                Need help? Contact us at
+                <a href="mailto:{{ support_email }}" style="color:#2459A6;text-decoration:none;font-weight:600;">{{ support_email }}</a>.
+              </p>
+              <p style="margin:0;">
+                &copy; {{ year }} {{ brand_name }}. All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

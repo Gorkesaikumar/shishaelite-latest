@@ -1,0 +1,36 @@
+{% extends "emails/base.html" %}
+{% block content %}
+  <h1 style="margin:0 0 16px 0;font-size:22px;font-weight:800;color:#102B50;">
+    Welcome to ShikshaElite, {{ first_name }}!
+  </h1>
+  <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#334155;">
+    Your recruiter account{% if institution_name %} for <strong>{{ institution_name }}</strong>{% endif %} has been created on ShikshaElite.
+  </p>
+  <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:#334155;">
+    With ShikshaElite, your institution can:
+  </p>
+  <ul style="margin:0 0 16px 0;padding-left:20px;font-size:14px;line-height:1.7;color:#334155;">
+    <li>Publish job opportunities for educators and staff</li>
+    <li>Manage active and pending job postings</li>
+    <li>Review candidate applications and resumes</li>
+    <li>Coordinate recruitment activities in one place</li>
+  </ul>
+  <p style="margin:0 0 18px 0;padding:12px 14px;background-color:#FFFBEB;border-left:3px solid #F5B400;font-size:13px;line-height:1.5;color:#78350F;">
+    <strong>Note:</strong> Please verify your email address below. Email verification confirms your contact address and is separate from ShikshaElite administrator approval for your institution.
+  </p>
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;">
+    <tr>
+      <td style="background-color:#2459A6;border-radius:4px;">
+        <a href="{{ verification_url }}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;">
+          Verify My Email
+        </a>
+      </td>
+    </tr>
+  </table>
+  <p style="margin:0 0 12px 0;font-size:12px;line-height:1.5;color:#64748B;">
+    This verification link expires in {{ expiry_hours }} hours.
+  </p>
+  <p style="margin:0;font-size:13px;color:#475569;">
+    Access your portal: <a href="{{ login_url }}" style="color:#102B50;font-weight:700;">Recruiter Login</a>.
+  </p>
+{% endblock %}

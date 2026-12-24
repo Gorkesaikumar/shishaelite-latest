@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+:root {
+  --se-navy: #102B50;
+  --se-navy-dark: #071B4D;
+  --se-royal: #2459A6;
+  --se-gold: #C7A35A;
+  --se-hero-gold: #F4B400;
+  --se-bg-light: #F3F6FA;
+  --se-surface: #FFFFFF;
+  --se-border: #E2E8F0;
+  --se-text-primary: #102B50;
+  --se-text-secondary: #475569;
+  --se-text-muted: #64748B;
+}
+
+@layer base {
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--se-bg-light);
+    color: var(--se-text-primary);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .invoice-a4-sheet,
+  .invoice-a4-sheet *,
+  .application-print-sheet,
+  .application-print-sheet * {
+    visibility: visible;
+  }
+  .invoice-a4-sheet,
+  .application-print-sheet {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100% !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
