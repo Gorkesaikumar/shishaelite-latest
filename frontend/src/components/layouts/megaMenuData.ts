@@ -27,12 +27,51 @@ export interface MegaMenuConfig {
   featured: MegaMenuFeatured;
 }
 
+export interface NavDropdownItem {
+  label: string;
+  description?: string;
+  to: string;
+}
+
 export interface AuthMenuItem {
   label: string;
   description: string;
   to: string;
   icon: "candidate" | "institution";
 }
+
+export const JOBS_MENU_ITEMS: NavDropdownItem[] = [
+  {
+    label: "Teaching Jobs",
+    to: "/teaching-jobs",
+  },
+  {
+    label: "Non-Teaching Jobs",
+    to: "/non-teaching-jobs",
+  },
+  {
+    label: "Leadership Jobs",
+    to: "/leadership-jobs",
+  },
+];
+
+export const ABOUT_MENU_ITEMS: NavDropdownItem[] = [
+  {
+    label: "Our Story",
+    to: "/about",
+  },
+];
+
+export const CONTACT_MENU_ITEMS: NavDropdownItem[] = [
+  {
+    label: "Contact Us",
+    to: "/contact",
+  },
+  {
+    label: "Help & Support",
+    to: "/contact",
+  },
+];
 
 export const WHO_WE_ARE_MEGA_MENU: MegaMenuConfig = {
   id: "who-we-are",
@@ -142,13 +181,13 @@ export const LOGIN_MENU_ITEMS: AuthMenuItem[] = [
 
 export const REGISTER_MENU_ITEMS: AuthMenuItem[] = [
   {
-    label: "Candidate Registration",
+    label: "For Educator",
     description: "Explore teaching & education opportunities",
     to: "/candidate/register",
     icon: "candidate",
   },
   {
-    label: "Institution Registration",
+    label: "For Institution",
     description: "Hire verified educators & build your institution",
     to: "/employer/register",
     icon: "institution",

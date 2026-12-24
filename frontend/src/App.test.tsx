@@ -23,22 +23,50 @@ describe("ShikshaElite App", () => {
     expect(screen.getByRole("link", { name: /Explore Non-Teaching Jobs/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Explore Leadership Jobs/i })).toBeInTheDocument();
 
-    // Updated header navigation
+    // Updated 9-item header navigation
     const mainNav = within(screen.getByRole("navigation", { name: /Main navigation/i }));
     const header = within(screen.getByRole("banner"));
+    const jobsBtn = mainNav.getByRole("button", { name: /^Jobs$/i });
+    expect(jobsBtn).toBeInTheDocument();
     expect(mainNav.getByRole("button", { name: /^Who we are$/i })).toBeInTheDocument();
     const employerSolutionsBtn = mainNav.getByRole("button", { name: /^Employer Solutions$/i });
     expect(employerSolutionsBtn).toBeInTheDocument();
     expect(mainNav.queryByRole("button", { name: /^What we do$/i })).not.toBeInTheDocument();
     expect(mainNav.getByRole("link", { name: /^Educator Careers$/i })).toHaveAttribute("href", "/jobs");
-    expect(mainNav.queryByRole("link", { name: /^About Us$/i })).not.toBeInTheDocument();
-    expect(mainNav.queryByRole("link", { name: /^Contact$/i })).not.toBeInTheDocument();
+    const aboutBtn = mainNav.getByRole("button", { name: /^About Us$/i });
+    expect(aboutBtn).toBeInTheDocument();
+    const contactBtn = mainNav.getByRole("button", { name: /^Contact$/i });
+    expect(contactBtn).toBeInTheDocument();
     expect(header.getByRole("link", { name: /^Search$/i })).toHaveAttribute("href", "/jobs");
     expect(header.queryByText(/IN - EN/i)).not.toBeInTheDocument();
     expect(header.queryByRole("link", { name: /^Admin Login$/i })).not.toBeInTheDocument();
     expect(header.queryByRole("link", { name: /^Educator Login$/i })).not.toBeInTheDocument();
     expect(header.getByRole("button", { name: /^Login$/i })).toBeInTheDocument();
     expect(header.getByRole("button", { name: /^Register$/i })).toBeInTheDocument();
+
+    // Jobs dropdown checks
+    fireEvent.click(jobsBtn);
+    const jobsMenu = within(screen.getByRole("menu", { name: /Jobs options/i }));
+    expect(jobsMenu.getByRole("menuitem", { name: /^Teaching Jobs$/i })).toHaveAttribute("href", "/teaching-jobs");
+    expect(jobsMenu.getByRole("menuitem", { name: /^Non-Teaching Jobs$/i })).toHaveAttribute("href", "/non-teaching-jobs");
+    expect(jobsMenu.getByRole("menuitem", { name: /^Leadership Jobs$/i })).toHaveAttribute("href", "/leadership-jobs");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: /Jobs options/i })).not.toBeInTheDocument();
+
+    // About Us dropdown checks
+    fireEvent.click(aboutBtn);
+    const aboutMenu = within(screen.getByRole("menu", { name: /About Us options/i }));
+    expect(aboutMenu.getByRole("menuitem", { name: /^Our Story$/i })).toHaveAttribute("href", "/about");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: /About Us options/i })).not.toBeInTheDocument();
+
+    // Contact dropdown checks
+    fireEvent.click(contactBtn);
+    const contactMenu = within(screen.getByRole("menu", { name: /Contact options/i }));
+    expect(contactMenu.getByRole("menuitem", { name: /^Contact Us$/i })).toHaveAttribute("href", "/contact");
+    expect(contactMenu.getByRole("menuitem", { name: /^Help & Support$/i })).toHaveAttribute("href", "/contact");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: /Contact options/i })).not.toBeInTheDocument();
 
     // LOGIN dropdown checks
     fireEvent.click(header.getByRole("button", { name: /^Login$/i }));
@@ -107,12 +135,12 @@ describe("ShikshaElite App", () => {
     );
     const registerBtn = screen.getByRole("button", { name: /^Register$/i });
     fireEvent.click(registerBtn);
-    expect(screen.getByRole("menuitem", { name: /Candidate Registration/i })).toHaveAttribute(
+    expect(screen.getByRole("menuitem", { name: /For Educator/i })).toHaveAttribute(
       "href",
       "/candidate/register"
     );
     expect(
-      screen.getByRole("menuitem", { name: /Institution Registration/i })
+      screen.getByRole("menuitem", { name: /For Institution/i })
     ).toHaveAttribute("href", "/employer/register");
     home.unmount();
 
