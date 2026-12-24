@@ -23,15 +23,16 @@ describe("ShikshaElite App", () => {
     expect(screen.getByRole("link", { name: /Explore Non-Teaching Jobs/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Explore Leadership Jobs/i })).toBeInTheDocument();
 
-    // Production-accurate header navigation
+    // Updated header navigation
     const mainNav = within(screen.getByRole("navigation", { name: /Main navigation/i }));
     const header = within(screen.getByRole("banner"));
     expect(mainNav.getByRole("button", { name: /^Who we are$/i })).toBeInTheDocument();
-    const whatWeDoBtn = mainNav.getByRole("button", { name: /^What we do$/i });
-    expect(whatWeDoBtn).toBeInTheDocument();
+    const employerSolutionsBtn = mainNav.getByRole("button", { name: /^Employer Solutions$/i });
+    expect(employerSolutionsBtn).toBeInTheDocument();
+    expect(mainNav.queryByRole("button", { name: /^What we do$/i })).not.toBeInTheDocument();
     expect(mainNav.getByRole("link", { name: /^Educator Careers$/i })).toHaveAttribute("href", "/jobs");
-    expect(mainNav.getByRole("link", { name: /^About Us$/i })).toHaveAttribute("href", "/about");
-    expect(mainNav.getByRole("link", { name: /^Contact$/i })).toHaveAttribute("href", "/contact");
+    expect(mainNav.queryByRole("link", { name: /^About Us$/i })).not.toBeInTheDocument();
+    expect(mainNav.queryByRole("link", { name: /^Contact$/i })).not.toBeInTheDocument();
     expect(header.getByRole("link", { name: /^Search$/i })).toHaveAttribute("href", "/jobs");
     expect(header.queryByText(/IN - EN/i)).not.toBeInTheDocument();
     expect(header.queryByRole("link", { name: /^Admin Login$/i })).not.toBeInTheDocument();
@@ -48,16 +49,16 @@ describe("ShikshaElite App", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu", { name: /Login options/i })).not.toBeInTheDocument();
 
-    // What we do mega menu: default Consulting, switch to Technology, Escape closes
-    fireEvent.click(whatWeDoBtn);
-    const megaMenu = within(screen.getByRole("region", { name: /What we do mega menu/i }));
+    // Employer Solutions mega menu: default Consulting, switch to Technology, Escape closes
+    fireEvent.click(employerSolutionsBtn);
+    const megaMenu = within(screen.getByRole("region", { name: /Employer Solutions mega menu/i }));
     expect(megaMenu.getByRole("tab", { name: /^Consulting$/i })).toHaveAttribute("aria-selected", "true");
     expect(megaMenu.getByRole("link", { name: /^All Services$/i })).toHaveAttribute("href", "/institutions");
     expect(megaMenu.getByRole("link", { name: /^Leadership Recruitment$/i })).toHaveAttribute("href", "/leadership-jobs");
     expect(megaMenu.getByRole("link", { name: /^Teacher Placement$/i })).toHaveAttribute("href", "/teaching-jobs");
     expect(megaMenu.getByRole("link", { name: /^School Setup & Affiliation$/i })).toHaveAttribute("href", "/institutions#consultation-form");
     expect(megaMenu.getByRole("link", { name: /^Branding & Marketing$/i })).toHaveAttribute("href", "/institutions#consultation-form");
-    expect(megaMenu.getByRole("link", { name: /Explore solution/i })).toHaveAttribute("href", "/institutions#consultation-form");
+    expect(megaMenu.getByRole("link", { name: /Explore services/i })).toHaveAttribute("href", "/institutions");
 
     const techTab = megaMenu.getByRole("tab", { name: /^Technology$/i });
     fireEvent.mouseEnter(techTab);
@@ -66,9 +67,10 @@ describe("ShikshaElite App", () => {
     expect(megaMenu.getByRole("link", { name: /^HRMS Solutions$/i })).toHaveAttribute("href", "/institutions#consultation-form");
     expect(megaMenu.getByRole("link", { name: /^Digital Classrooms$/i })).toHaveAttribute("href", "/institutions#consultation-form");
     expect(megaMenu.getByRole("link", { name: /^Digital Transformation$/i })).toHaveAttribute("href", "/institutions#consultation-form");
+    expect(megaMenu.getByRole("link", { name: /Explore solution/i })).toHaveAttribute("href", "/institutions#consultation-form");
 
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("region", { name: /What we do mega menu/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Employer Solutions mega menu/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Find your next opportunity\./i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Search Jobs/i })).toBeInTheDocument();
     expect(screen.getByText(/ONE ECOSYSTEM\. TWO PATHS\./i)).toBeInTheDocument();

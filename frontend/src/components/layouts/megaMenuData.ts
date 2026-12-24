@@ -7,6 +7,7 @@ export interface MegaMenuCategory {
   id: string;
   label: string;
   services: MegaMenuServiceLink[];
+  featured?: MegaMenuFeatured;
 }
 
 export interface MegaMenuFeatured {
@@ -19,7 +20,7 @@ export interface MegaMenuFeatured {
 }
 
 export interface MegaMenuConfig {
-  id: "who-we-are" | "what-we-do";
+  id: "who-we-are" | "employer-solutions";
   triggerLabel: string;
   ariaLabel: string;
   categories: MegaMenuCategory[];
@@ -68,10 +69,10 @@ export const WHO_WE_ARE_MEGA_MENU: MegaMenuConfig = {
   },
 };
 
-export const WHAT_WE_DO_MEGA_MENU: MegaMenuConfig = {
-  id: "what-we-do",
-  triggerLabel: "What we do",
-  ariaLabel: "What we do mega menu",
+export const EMPLOYER_SOLUTIONS_MEGA_MENU: MegaMenuConfig = {
+  id: "employer-solutions",
+  triggerLabel: "Employer Solutions",
+  ariaLabel: "Employer Solutions mega menu",
   categories: [
     {
       id: "consulting",
@@ -83,6 +84,15 @@ export const WHAT_WE_DO_MEGA_MENU: MegaMenuConfig = {
         { label: "School Setup & Affiliation", to: "/institutions#consultation-form" },
         { label: "Branding & Marketing", to: "/institutions#consultation-form" },
       ],
+      featured: {
+        eyebrow: "Featured Service",
+        headingLine1: "School Setup &",
+        headingHighlight: "Affiliation",
+        description:
+          "End-to-end solutions to establish and scale CBSE, ICSE, State Board, and International Schools with complete compliance and documentation support.",
+        ctaLabel: "Explore services",
+        ctaTo: "/institutions",
+      },
     },
     {
       id: "technology",
@@ -93,6 +103,15 @@ export const WHAT_WE_DO_MEGA_MENU: MegaMenuConfig = {
         { label: "Digital Classrooms", to: "/institutions#consultation-form" },
         { label: "Digital Transformation", to: "/institutions#consultation-form" },
       ],
+      featured: {
+        eyebrow: "Featured Service",
+        headingLine1: "Digital",
+        headingHighlight: "Transformation",
+        description:
+          "Streamline your institutional operations with intelligent systems built for modern education.",
+        ctaLabel: "Explore solution",
+        ctaTo: "/institutions#consultation-form",
+      },
     },
   ],
   featured: {

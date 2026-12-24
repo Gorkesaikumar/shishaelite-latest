@@ -14,36 +14,36 @@ import {
 import { useAuth } from "@/app/providers/AuthProvider";
 import { MegaMenuPanel } from "./MegaMenuPanel";
 import {
+  EMPLOYER_SOLUTIONS_MEGA_MENU,
   LOGIN_MENU_ITEMS,
   REGISTER_MENU_ITEMS,
-  WHAT_WE_DO_MEGA_MENU,
   WHO_WE_ARE_MEGA_MENU,
   type MegaMenuConfig,
 } from "./megaMenuData";
 
-type DesktopMenuKey = "who-we-are" | "what-we-do" | "login" | "register" | null;
-type MobileSectionKey = "who-we-are" | "what-we-do" | "login" | "register" | null;
+type DesktopMenuKey = "who-we-are" | "employer-solutions" | "login" | "register" | null;
+type MobileSectionKey = "who-we-are" | "employer-solutions" | "login" | "register" | null;
 
-const MEGA_MENUS: Record<"who-we-are" | "what-we-do", MegaMenuConfig> = {
+const MEGA_MENUS: Record<"who-we-are" | "employer-solutions", MegaMenuConfig> = {
   "who-we-are": WHO_WE_ARE_MEGA_MENU,
-  "what-we-do": WHAT_WE_DO_MEGA_MENU,
+  "employer-solutions": EMPLOYER_SOLUTIONS_MEGA_MENU,
 };
 
 export function Navbar() {
   const [openMenu, setOpenMenu] = useState<DesktopMenuKey>(null);
   const [activeCategories, setActiveCategories] = useState<
-    Record<"who-we-are" | "what-we-do", string>
+    Record<"who-we-are" | "employer-solutions", string>
   >({
     "who-we-are": WHO_WE_ARE_MEGA_MENU.categories[0].id,
-    "what-we-do": WHAT_WE_DO_MEGA_MENU.categories[0].id,
+    "employer-solutions": EMPLOYER_SOLUTIONS_MEGA_MENU.categories[0].id,
   });
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<MobileSectionKey>(null);
   const [mobileCategory, setMobileCategory] = useState<
-    Record<"who-we-are" | "what-we-do", string>
+    Record<"who-we-are" | "employer-solutions", string>
   >({
     "who-we-are": WHO_WE_ARE_MEGA_MENU.categories[0].id,
-    "what-we-do": WHAT_WE_DO_MEGA_MENU.categories[0].id,
+    "employer-solutions": EMPLOYER_SOLUTIONS_MEGA_MENU.categories[0].id,
   });
 
   const { user, logout } = useAuth();
@@ -125,11 +125,13 @@ export function Navbar() {
   };
 
   const activeMegaMenu =
-    openMenu === "who-we-are" || openMenu === "what-we-do" ? MEGA_MENUS[openMenu] : null;
+    openMenu === "who-we-are" || openMenu === "employer-solutions"
+      ? MEGA_MENUS[openMenu]
+      : null;
 
   const isWhoWeAreActive = openMenu === "who-we-are";
-  const isWhatWeDoActive =
-    openMenu === "what-we-do" ||
+  const isEmployerSolutionsActive =
+    openMenu === "employer-solutions" ||
     location.pathname === "/institutions" ||
     location.pathname === "/for-schools";
   const isCareersActive =
@@ -137,8 +139,6 @@ export function Navbar() {
     location.pathname === "/teaching-jobs" ||
     location.pathname === "/non-teaching-jobs" ||
     location.pathname === "/leadership-jobs";
-  const isAboutActive = location.pathname === "/about";
-  const isContactActive = location.pathname === "/contact";
 
   return (
     <header
@@ -191,29 +191,31 @@ export function Navbar() {
             </button>
           </div>
 
-          {/* What we do */}
+          {/* Employer Solutions */}
           <div
             className="flex h-[92px] items-center"
-            onMouseEnter={() => openDesktopMenu("what-we-do")}
+            onMouseEnter={() => openDesktopMenu("employer-solutions")}
           >
             <button
               type="button"
-              aria-expanded={openMenu === "what-we-do"}
-              aria-controls="what-we-do-mega-menu"
+              aria-expanded={openMenu === "employer-solutions"}
+              aria-controls="employer-solutions-mega-menu"
               aria-haspopup="true"
               onClick={() =>
-                setOpenMenu((cur) => (cur === "what-we-do" ? null : "what-we-do"))
+                setOpenMenu((cur) =>
+                  cur === "employer-solutions" ? null : "employer-solutions"
+                )
               }
               className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap py-2 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[15px] ${
-                isWhatWeDoActive
+                isEmployerSolutionsActive
                   ? "text-[#F4B400]"
                   : "text-[#0B1F50] hover:text-[#F4B400]"
               }`}
             >
-              <span>What we do</span>
+              <span>Employer Solutions</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  openMenu === "what-we-do" ? "rotate-180" : ""
+                  openMenu === "employer-solutions" ? "rotate-180" : ""
                 }`}
                 strokeWidth={2}
               />
@@ -230,30 +232,6 @@ export function Navbar() {
             }`}
           >
             Educator Careers
-          </Link>
-
-          {/* About Us */}
-          <Link
-            to="/about"
-            onMouseEnter={() => openMenu && setOpenMenu(null)}
-            onClick={closeAllMenus}
-            className={`whitespace-nowrap py-2 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[15px] ${
-              isAboutActive ? "text-[#F4B400]" : "text-[#0B1F50] hover:text-[#F4B400]"
-            }`}
-          >
-            About Us
-          </Link>
-
-          {/* Contact */}
-          <Link
-            to="/contact"
-            onMouseEnter={() => openMenu && setOpenMenu(null)}
-            onClick={closeAllMenus}
-            className={`whitespace-nowrap py-2 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 xl:text-[15px] ${
-              isContactActive ? "text-[#F4B400]" : "text-[#0B1F50] hover:text-[#F4B400]"
-            }`}
-          >
-            Contact
           </Link>
         </nav>
 
@@ -275,7 +253,7 @@ export function Navbar() {
               <Link
                 to={dashboardPath}
                 onClick={closeAllMenus}
-                className="flex h-[50px] items-center gap-2 border border-[#0B1F50] bg-white px-5 text-[14px] font-bold text-[#0B1F50] transition-colors duration-150 hover:border-[#F4B400] hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
+                className="flex h-[40px] items-center gap-2 border border-[#0B1F50] bg-white px-4 text-[13px] font-bold text-[#0B1F50] transition-colors duration-150 hover:border-[#F4B400] hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
               >
                 <UserIcon className="h-4 w-4" strokeWidth={2} />
                 <span>{user.full_name.split(" ")[0]}</span>
@@ -285,14 +263,14 @@ export function Navbar() {
                 onClick={handleLogout}
                 aria-label="Sign out"
                 title="Sign out"
-                className="flex h-[50px] w-[50px] cursor-pointer items-center justify-center border border-gray-300 text-[#0B1F50] transition-colors duration-150 hover:border-[#F4B400] hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
+                className="flex h-[40px] w-[40px] cursor-pointer items-center justify-center border border-gray-300 text-[#0B1F50] transition-colors duration-150 hover:border-[#F4B400] hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
               >
                 <LogOut className="h-4 w-4" strokeWidth={2} />
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
-              {/* 8. LOGIN Dropdown */}
+            <div className="flex items-center gap-2.5">
+              {/* LOGIN Dropdown */}
               <div
                 className="relative"
                 onMouseEnter={() => openDesktopMenu("login")}
@@ -302,7 +280,7 @@ export function Navbar() {
                   aria-expanded={openMenu === "login"}
                   aria-haspopup="menu"
                   onClick={() => setOpenMenu((cur) => (cur === "login" ? null : "login"))}
-                  className="flex h-[50px] cursor-pointer items-center gap-2 whitespace-nowrap border border-[#0B1F50] bg-white px-5 text-[14px] font-bold uppercase tracking-[0.04em] text-[#0B1F50] transition-colors duration-150 hover:border-[#F4B400] hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
+                  className="flex h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap border border-[#0B1F50] bg-white px-4 text-[13px] font-bold uppercase tracking-[0.04em] text-[#0B1F50] transition-colors duration-150 hover:border-[#F4B400] hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
                 >
                   <span>Login</span>
                   <ChevronDown
@@ -351,7 +329,7 @@ export function Navbar() {
                 )}
               </div>
 
-              {/* 9. REGISTER Dropdown */}
+              {/* REGISTER Dropdown */}
               <div
                 className="relative"
                 onMouseEnter={() => openDesktopMenu("register")}
@@ -363,7 +341,7 @@ export function Navbar() {
                   onClick={() =>
                     setOpenMenu((cur) => (cur === "register" ? null : "register"))
                   }
-                  className="flex h-[50px] cursor-pointer items-center gap-2 whitespace-nowrap bg-[#0B1F50] px-5 text-[14px] font-bold uppercase tracking-[0.04em] text-white transition-colors duration-150 hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
+                  className="flex h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap bg-[#0B1F50] px-4 text-[13px] font-bold uppercase tracking-[0.04em] text-white transition-colors duration-150 hover:bg-[#F4B400] hover:text-[#0B1F50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-2"
                 >
                   <span>Register</span>
                   <ChevronDown
@@ -446,12 +424,13 @@ export function Navbar() {
       {isMobileOpen && (
         <div className="max-h-[calc(100vh-92px)] overflow-y-auto border-t border-gray-200 bg-white lg:hidden">
           <nav className="space-y-1 px-5 py-5" aria-label="Mobile navigation">
-            {(["who-we-are", "what-we-do"] as const).map((menuKey) => {
+            {(["who-we-are", "employer-solutions"] as const).map((menuKey) => {
               const config = MEGA_MENUS[menuKey];
               const expanded = mobileExpanded === menuKey;
               const selectedCatId = mobileCategory[menuKey];
               const selectedCat =
                 config.categories.find((c) => c.id === selectedCatId) ?? config.categories[0];
+              const mobileFeatured = selectedCat.featured ?? config.featured;
 
               return (
                 <div key={menuKey} className="border-b border-gray-100">
@@ -514,21 +493,21 @@ export function Navbar() {
 
                       <div className="border-t border-white/10 px-5 py-5">
                         <p className="text-[10px] font-bold uppercase tracking-[3px] text-[#F4B400]">
-                          {config.featured.eyebrow}
+                          {mobileFeatured.eyebrow}
                         </p>
                         <p className="mt-2 text-lg font-light text-white">
-                          {config.featured.headingLine1}{" "}
-                          <span className="text-[#F4B400]">{config.featured.headingHighlight}</span>
+                          {mobileFeatured.headingLine1}{" "}
+                          <span className="text-[#F4B400]">{mobileFeatured.headingHighlight}</span>
                         </p>
                         <p className="mt-2 text-xs leading-5 text-[#99A1AF]">
-                          {config.featured.description}
+                          {mobileFeatured.description}
                         </p>
                         <Link
-                          to={config.featured.ctaTo}
+                          to={mobileFeatured.ctaTo}
                           onClick={closeAllMenus}
                           className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#F4B400]"
                         >
-                          {config.featured.ctaLabel} →
+                          {mobileFeatured.ctaLabel} →
                         </Link>
                       </div>
                     </div>
@@ -543,22 +522,6 @@ export function Navbar() {
               className="flex min-h-[48px] items-center border-b border-gray-100 px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
             >
               Educator Careers
-            </Link>
-
-            <Link
-              to="/about"
-              onClick={closeAllMenus}
-              className="flex min-h-[48px] items-center border-b border-gray-100 px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
-            >
-              About Us
-            </Link>
-
-            <Link
-              to="/contact"
-              onClick={closeAllMenus}
-              className="flex min-h-[48px] items-center border-b border-gray-100 px-4 py-3 text-[15px] font-semibold text-[#0B1F50] hover:bg-[#F5F7FA]"
-            >
-              Contact
             </Link>
 
             <Link

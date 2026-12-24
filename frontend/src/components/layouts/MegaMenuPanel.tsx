@@ -17,6 +17,7 @@ export function MegaMenuPanel({
   const activeCategory =
     config.categories.find((cat) => cat.id === activeCategoryId) ?? config.categories[0];
 
+  const featured = activeCategory.featured ?? config.featured;
   const isWhoWeAre = config.id === "who-we-are";
 
   return (
@@ -89,30 +90,33 @@ export function MegaMenuPanel({
         </div>
 
         {/* Column 3 — Featured Service */}
-        <div className="px-10 py-12 xl:px-14">
+        <div
+          key={`${config.id}-${activeCategory.id}-featured`}
+          className="px-10 py-12 transition-opacity duration-200 xl:px-14"
+        >
           <p className="text-[11px] font-bold uppercase tracking-[4px] text-[#F4B400]">
-            {config.featured.eyebrow}
+            {featured.eyebrow}
           </p>
 
           <div aria-hidden="true" className="mt-7 h-[2px] w-12 bg-[#F4B400]" />
 
           <h2 className="mt-8 text-[36px] font-light leading-[1.08] tracking-tight text-white xl:text-[44px]">
-            {config.featured.headingLine1}
-            <span className="block text-[#F4B400]">{config.featured.headingHighlight}</span>
+            {featured.headingLine1}
+            <span className="block text-[#F4B400]">{featured.headingHighlight}</span>
           </h2>
 
           <div aria-hidden="true" className="mt-8 h-[2px] w-14 bg-[#F4B400]" />
 
           <p className="mt-7 max-w-[420px] text-base leading-7 text-[#99A1AF] xl:text-lg xl:leading-8">
-            {config.featured.description}
+            {featured.description}
           </p>
 
           <Link
-            to={config.featured.ctaTo}
+            to={featured.ctaTo}
             onClick={onNavigate}
             className="mt-9 inline-flex items-center gap-3 text-base font-semibold text-[#F4B400] transition-all duration-200 hover:gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4B400] focus-visible:ring-offset-4 focus-visible:ring-offset-[#050505]"
           >
-            <span>{config.featured.ctaLabel}</span>
+            <span>{featured.ctaLabel}</span>
             <span aria-hidden="true">→</span>
           </Link>
         </div>
