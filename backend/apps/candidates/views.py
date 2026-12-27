@@ -1,5 +1,6 @@
 import mimetypes
 
+from django.db import transaction
 from django.db.models import Case, Count, IntegerField, Q, When
 from django.http import FileResponse
 from django.utils import timezone
@@ -91,155 +92,6 @@ class CandidateEducationViewSet(viewsets.ModelViewSet):
         super().perform_destroy(instance)
         recalculate_completeness(profile)
 
-    @action(detail=True, methods=["post"], url_path="set-primary")
-    def set_primary(self, request, pk=None):
-        doc = self.get_object()
-        if doc.doc_type != CandidateDocument.DocType.RESUME:
-            return Response(
-                {"detail": "Only resume documents can be marked as primary."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        CandidateDocument.objects.filter(
-            candidate=doc.candidate, doc_type=CandidateDocument.DocType.RESUME
-        ).update(is_primary_resume=False)
-        doc.is_primary_resume = True
-        doc.save(update_fields=["is_primary_resume"])
-        return Response(CandidateDocumentSerializer(doc).data)
-
-
-class CandidateSkillViewSet(viewsets.ModelViewSet):
-    serializer_class = CandidateSkillSerializer
-    permission_classes = [IsCandidate]
-
-    def get_queryset(self):
-        return CandidateSkill.objects.filter(candidate__user=self.request.user)
-
-    def perform_create(self, serializer):
-        profile, _ = CandidateProfile.objects.get_or_create(user=self.request.user)
-        serializer.save(candidate=profile)
-        recalculate_completeness(profile)
-
-    def perform_destroy(self, instance):
-        profile = instance.candidate
-        super().perform_destroy(instance)
-        recalculate_completeness(profile)
-
-
-class CandidateCompletionView(APIView):
-    permission_classes = [IsCandidate]
-
-    def get(self, request):
-        profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
-        return Response(get_completion_details(profile))
-
-
-class CandidateDashboardView(APIView):
-    permission_classes = [IsCandidate]
-
-    def get(self, request):
-        profile, _ = CandidateProfile.objects.select_related("user").get_or_create(user=request.user)
-        completion = get_completion_details(profile)
-
-        app_agg = JobApplication.objects.filter(candidate=profile).aggregate(
-            total=Count("id"),
-            under_review=Count(
-                Case(
-                    When(status__in=[JobApplication.Status.SUBMITTED, JobApplication.Status.VIEWED], then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-            shortlisted=Count(
-                Case(
-                    When(status=JobApplication.Status.SHORTLISTED, then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-            interviews=Count(
-                Case(
-                    When(status=JobApplication.Status.INTERVIEW, then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-            offers=Count(
-                Case(
-                    When(status__in=[JobApplication.Status.OFFERED, JobApplication.Status.HIRED], then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-        )
-
-        recent_apps = (
-            JobApplication.objects.select_related("job", "job__organisation", "resume")
-            .filter(candidate=profile)[:5]
-        )
-
-        today = timezone.localdate()
-        base_jobs = (
-            Job.objects.select_related("organisation", "branch")
-            .filter(status=Job.Status.ACTIVE, organisation__verification_status="VERIFIED")
-            .filter(Q(closing_date__isnull=True) | Q(closing_date__gte=today))
-        )
-        applied_job_ids = set(
-            JobApplication.objects.filter(candidate=profile).values_list("job_id", flat=True)
-        )
-        candidate_jobs = base_jobs.exclude(id__in=applied_job_ids)[:40]
-
-        preferred_locs = {str(loc).strip().lower() for loc in (profile.preferred_locations or []) if str(loc).strip()}
-        skill_terms = {
-            str(s).strip().lower()
-            for s in (
-                list(profile.teaching_subjects or [])
-                + list(profile.job_skills or [])
-                + list(profile.skills.values_list("skill", flat=True))
-            )
-            if str(s).strip()
-        }
-
-        scored = []
-        for job in candidate_jobs:
-            score = 0
-            if job.track == profile.primary_category:
-                score += 4
-            if preferred_locs and (
-                (job.city or "").lower() in preferred_locs or (job.state or "").lower() in preferred_locs
-            ):
-                score += 3
-            if job.employment_type == profile.job_type_preference:
-                score += 1
-            job_text = f"{job.title} {job.subject_or_department} {job.category_name}".lower()
-            for term in skill_terms:
-                if term in job_text:
-                    score += 2
-                    break
-            scored.append((score, job))
-
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        recommended_jobs = [job for _, job in scored[:6]]
-
-        recommendation_hint = None
-        if not skill_terms or not preferred_locs:
-            recommendation_hint = (
-                "Add your subjects/skills and preferred locations in your profile to sharpen job recommendations."
-            )
-
-        saved_jobs_qs = SavedJob.objects.select_related("job", "job__organisation").filter(candidate=profile)
-        notifications_qs = Notification.objects.filter(recipient=request.user)
-
-        return Response(
-            {
-                "profile": CandidateProfileSerializer(profile).data,
-                "completion": completion,
-                "application_stats": app_agg,
-                "recent_applications": JobApplicationSerializer(recent_apps, many=True).data,
-                "recommended_jobs": JobSerializer(recommended_jobs, many=True).data,
-                "recommendation_hint": recommendation_hint,
-                "saved_jobs": SavedJobSerializer(saved_jobs_qs[:5], many=True).data,
-                "saved_jobs_count": saved_jobs_qs.count(),
-                "notifications": NotificationSerializer(notifications_qs[:5], many=True).data,
-                "unread_notifications_count": notifications_qs.filter(is_read=False).count(),
-            }
-        )
-
 
 class CandidateExperienceViewSet(viewsets.ModelViewSet):
     serializer_class = CandidateExperienceSerializer
@@ -249,163 +101,21 @@ class CandidateExperienceViewSet(viewsets.ModelViewSet):
         return CandidateExperience.objects.filter(candidate__user=self.request.user)
 
     def perform_create(self, serializer):
-        profile, _ = CandidateProfile.objects.get_or_create(user=self.request.user)
-        serializer.save(candidate=profile)
-        recalculate_completeness(profile)
+        with transaction.atomic():
+            profile, _ = CandidateProfile.objects.get_or_create(user=self.request.user)
+            serializer.save(candidate=profile)
+            recalculate_completeness(profile)
+
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            instance = serializer.save()
+            recalculate_completeness(instance.candidate)
 
     def perform_destroy(self, instance):
-        profile = instance.candidate
-        super().perform_destroy(instance)
-        recalculate_completeness(profile)
-
-    @action(detail=True, methods=["post"], url_path="set-primary")
-    def set_primary(self, request, pk=None):
-        doc = self.get_object()
-        if doc.doc_type != CandidateDocument.DocType.RESUME:
-            return Response(
-                {"detail": "Only resume documents can be marked as primary."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        CandidateDocument.objects.filter(
-            candidate=doc.candidate, doc_type=CandidateDocument.DocType.RESUME
-        ).update(is_primary_resume=False)
-        doc.is_primary_resume = True
-        doc.save(update_fields=["is_primary_resume"])
-        return Response(CandidateDocumentSerializer(doc).data)
-
-
-class CandidateSkillViewSet(viewsets.ModelViewSet):
-    serializer_class = CandidateSkillSerializer
-    permission_classes = [IsCandidate]
-
-    def get_queryset(self):
-        return CandidateSkill.objects.filter(candidate__user=self.request.user)
-
-    def perform_create(self, serializer):
-        profile, _ = CandidateProfile.objects.get_or_create(user=self.request.user)
-        serializer.save(candidate=profile)
-        recalculate_completeness(profile)
-
-    def perform_destroy(self, instance):
-        profile = instance.candidate
-        super().perform_destroy(instance)
-        recalculate_completeness(profile)
-
-
-class CandidateCompletionView(APIView):
-    permission_classes = [IsCandidate]
-
-    def get(self, request):
-        profile, _ = CandidateProfile.objects.get_or_create(user=request.user)
-        return Response(get_completion_details(profile))
-
-
-class CandidateDashboardView(APIView):
-    permission_classes = [IsCandidate]
-
-    def get(self, request):
-        profile, _ = CandidateProfile.objects.select_related("user").get_or_create(user=request.user)
-        completion = get_completion_details(profile)
-
-        app_agg = JobApplication.objects.filter(candidate=profile).aggregate(
-            total=Count("id"),
-            under_review=Count(
-                Case(
-                    When(status__in=[JobApplication.Status.SUBMITTED, JobApplication.Status.VIEWED], then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-            shortlisted=Count(
-                Case(
-                    When(status=JobApplication.Status.SHORTLISTED, then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-            interviews=Count(
-                Case(
-                    When(status=JobApplication.Status.INTERVIEW, then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-            offers=Count(
-                Case(
-                    When(status__in=[JobApplication.Status.OFFERED, JobApplication.Status.HIRED], then=1),
-                    output_field=IntegerField(),
-                )
-            ),
-        )
-
-        recent_apps = (
-            JobApplication.objects.select_related("job", "job__organisation", "resume")
-            .filter(candidate=profile)[:5]
-        )
-
-        today = timezone.localdate()
-        base_jobs = (
-            Job.objects.select_related("organisation", "branch")
-            .filter(status=Job.Status.ACTIVE, organisation__verification_status="VERIFIED")
-            .filter(Q(closing_date__isnull=True) | Q(closing_date__gte=today))
-        )
-        applied_job_ids = set(
-            JobApplication.objects.filter(candidate=profile).values_list("job_id", flat=True)
-        )
-        candidate_jobs = base_jobs.exclude(id__in=applied_job_ids)[:40]
-
-        preferred_locs = {str(loc).strip().lower() for loc in (profile.preferred_locations or []) if str(loc).strip()}
-        skill_terms = {
-            str(s).strip().lower()
-            for s in (
-                list(profile.teaching_subjects or [])
-                + list(profile.job_skills or [])
-                + list(profile.skills.values_list("skill", flat=True))
-            )
-            if str(s).strip()
-        }
-
-        scored = []
-        for job in candidate_jobs:
-            score = 0
-            if job.track == profile.primary_category:
-                score += 4
-            if preferred_locs and (
-                (job.city or "").lower() in preferred_locs or (job.state or "").lower() in preferred_locs
-            ):
-                score += 3
-            if job.employment_type == profile.job_type_preference:
-                score += 1
-            job_text = f"{job.title} {job.subject_or_department} {job.category_name}".lower()
-            for term in skill_terms:
-                if term in job_text:
-                    score += 2
-                    break
-            scored.append((score, job))
-
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        recommended_jobs = [job for _, job in scored[:6]]
-
-        recommendation_hint = None
-        if not skill_terms or not preferred_locs:
-            recommendation_hint = (
-                "Add your subjects/skills and preferred locations in your profile to sharpen job recommendations."
-            )
-
-        saved_jobs_qs = SavedJob.objects.select_related("job", "job__organisation").filter(candidate=profile)
-        notifications_qs = Notification.objects.filter(recipient=request.user)
-
-        return Response(
-            {
-                "profile": CandidateProfileSerializer(profile).data,
-                "completion": completion,
-                "application_stats": app_agg,
-                "recent_applications": JobApplicationSerializer(recent_apps, many=True).data,
-                "recommended_jobs": JobSerializer(recommended_jobs, many=True).data,
-                "recommendation_hint": recommendation_hint,
-                "saved_jobs": SavedJobSerializer(saved_jobs_qs[:5], many=True).data,
-                "saved_jobs_count": saved_jobs_qs.count(),
-                "notifications": NotificationSerializer(notifications_qs[:5], many=True).data,
-                "unread_notifications_count": notifications_qs.filter(is_read=False).count(),
-            }
-        )
+        with transaction.atomic():
+            profile = instance.candidate
+            super().perform_destroy(instance)
+            recalculate_completeness(profile)
 
 
 class CandidateDocumentViewSet(viewsets.ModelViewSet):

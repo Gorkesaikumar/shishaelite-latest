@@ -383,15 +383,17 @@ class CandidateExperience(models.Model):
     candidate = models.ForeignKey(CandidateProfile, on_delete=models.CASCADE, related_name="experiences")
     employer_name = models.CharField(max_length=180)
     role_title = models.CharField(max_length=150)
-    start_date = models.DateField()
+    location = models.CharField(max_length=150, blank=True, default="")
+    start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     is_current = models.BooleanField(default=False)
     employment_type = models.CharField(max_length=40, default="FULL_TIME")
     responsibilities = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-is_current", "-start_date"]
+        ordering = ["-is_current", models.F("start_date").desc(nulls_last=True), "-created_at"]
 
 
 class CandidateDocument(models.Model):

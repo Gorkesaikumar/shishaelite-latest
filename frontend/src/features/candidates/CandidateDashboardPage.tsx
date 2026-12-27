@@ -155,11 +155,51 @@ export function CandidateDashboardPage({
 
   // Sub-forms
   const [eduForm, setEduForm] = useState({ qualification: "", institution: "", completion_year: "" });
-  const [expForm, setExpForm] = useState({ employer_name: "", role_title: "", start_date: "" });
+  const [editingExpId, setEditingExpId] = useState<string | null>(null);
+  const [expForm, setExpForm] = useState({
+    employer_name: "",
+    role_title: "",
+    employment_type: "FULL_TIME",
+    location: "",
+    start_date: "",
+    end_date: "",
+    is_current: false,
+    responsibilities: "",
+  });
+  const [expError, setExpError] = useState("");
   const [skillForm, setSkillForm] = useState({ skill: "", proficiency: "INTERMEDIATE", years_of_experience: 1 });
   const [pwdForm, setPwdForm] = useState({ current_password: "", new_password: "" });
   const [verifyCode, setVerifyCode] = useState("");
   const [feedback, setFeedback] = useState("");
+
+  const resetExpForm = () => {
+    setEditingExpId(null);
+    setExpError("");
+    setExpForm({
+      employer_name: "",
+      role_title: "",
+      employment_type: "FULL_TIME",
+      location: "",
+      start_date: "",
+      end_date: "",
+      is_current: false,
+      responsibilities: "",
+    });
+  };
+
+  const extractApiError = (err: unknown, fallback: string) => {
+    const data = (err as { response?: { data?: Record<string, unknown> } })?.response?.data;
+    if (!data) return fallback;
+    if (typeof data.message === "string" && data.message.trim()) return data.message;
+    if (typeof data.detail === "string" && data.detail.trim()) return data.detail;
+    const nested = (data.errors && typeof data.errors === "object"
+      ? (data.errors as Record<string, unknown>)
+      : data);
+    const parts = Object.entries(nested).map(([k, v]) =>
+      `${k.replace(/_/g, " ")}: ${Array.isArray(v) ? v.join(" ") : String(v)}`
+    );
+    return parts.length ? parts.join(" • ") : fallback;
+  };
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["candidate"] });
@@ -212,17 +252,47 @@ export function CandidateDashboardPage({
     onSuccess: invalidateAll,
   });
 
-  const addExperienceMutation = useMutation({
-    mutationFn: () => apiClient.post("/candidates/experiences/", expForm),
+  const saveExperienceMutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        employer_name: expForm.employer_name.trim(),
+        role_title: expForm.role_title.trim(),
+        employment_type: expForm.employment_type || "FULL_TIME",
+        location: expForm.location.trim(),
+        start_date: expForm.start_date || null,
+        end_date: expForm.is_current ? null : expForm.end_date || null,
+        is_current: expForm.is_current,
+        responsibilities: expForm.responsibilities.trim(),
+      };
+      if (editingExpId) {
+        return apiClient.patch(`/candidates/experiences/${editingExpId}/`, payload);
+      }
+      return apiClient.post("/candidates/experiences/", payload);
+    },
     onSuccess: () => {
-      setExpForm({ employer_name: "", role_title: "", start_date: "" });
+      setFeedback(
+        editingExpId
+          ? "Experience updated successfully."
+          : "Experience added successfully."
+      );
+      resetExpForm();
       invalidateAll();
+    },
+    onError: (err) => {
+      setExpError(extractApiError(err, "Unable to save experience record. Please check the entered details."));
     },
   });
 
   const deleteExperienceMutation = useMutation({
     mutationFn: (id: string) => apiClient.delete(`/candidates/experiences/${id}/`),
-    onSuccess: invalidateAll,
+    onSuccess: (_res, deletedId) => {
+      if (editingExpId === deletedId) resetExpForm();
+      setFeedback("Experience removed.");
+      invalidateAll();
+    },
+    onError: (err) => {
+      setExpError(extractApiError(err, "Unable to delete experience record."));
+    },
   });
 
   const addSkillMutation = useMutation({
@@ -765,48 +835,174 @@ export function CandidateDashboardPage({
                       Experience
                     </h3>
                     <div className="mt-3 space-y-2">
-                      {profile?.experiences.map((exp) => (
-                        <div key={exp.id} className="flex items-center justify-between border p-2.5 text-xs">
-                          <div>
-                            <p className="font-bold text-[#0B1F50]">{exp.role_title}</p>
-                            <p className="text-slate-500">{exp.employer_name}</p>
+                      {profile?.experiences?.length ? (
+                        profile.experiences.map((exp) => (
+                          <div key={exp.id} className="border border-slate-200 p-2.5 text-xs">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-[#0B1F50]">{exp.role_title}</p>
+                                <p className="text-slate-600">
+                                  {exp.employer_name}
+                                  {exp.location ? ` • ${exp.location}` : ""}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-400">
+                                  {(exp.employment_type || "FULL_TIME").replace(/_/g, " ")} •{" "}
+                                  {exp.start_date
+                                    ? `${exp.start_date} – ${exp.is_current ? "Present" : exp.end_date || "Not Provided"}`
+                                    : "Dates not specified"}
+                                </p>
+                                {exp.responsibilities && (
+                                  <p className="mt-1 whitespace-pre-line text-[11px] text-slate-500">
+                                    {exp.responsibilities}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingExpId(exp.id);
+                                    setExpError("");
+                                    setExpForm({
+                                      employer_name: exp.employer_name || "",
+                                      role_title: exp.role_title || "",
+                                      employment_type: exp.employment_type || "FULL_TIME",
+                                      location: exp.location || "",
+                                      start_date: exp.start_date || "",
+                                      end_date: exp.end_date || "",
+                                      is_current: Boolean(exp.is_current),
+                                      responsibilities: exp.responsibilities || "",
+                                    });
+                                  }}
+                                  className="cursor-pointer text-[11px] font-semibold text-[#0B1F50] hover:underline"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteExperienceMutation.mutate(exp.id)}
+                                  className="cursor-pointer text-slate-400 hover:text-red-600"
+                                  aria-label="Delete experience"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => deleteExperienceMutation.mutate(exp.id)}
-                            className="cursor-pointer text-slate-400 hover:text-red-600"
-                            aria-label="Delete experience"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                        ))
+                      ) : (
+                        <p className="text-xs italic text-slate-400">No experience records added yet.</p>
+                      )}
                     </div>
                     <div className="mt-4 space-y-2 border-t pt-3">
+                      {expError && (
+                        <p className="rounded bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700">
+                          {expError}
+                        </p>
+                      )}
                       <Input
-                        placeholder="School / Institution Name"
+                        placeholder="School / Institution / Company *"
                         value={expForm.employer_name}
                         onChange={(e) => setExpForm({ ...expForm, employer_name: e.target.value })}
                       />
                       <Input
-                        placeholder="Role Title"
+                        placeholder="Role Title / Designation *"
                         value={expForm.role_title}
                         onChange={(e) => setExpForm({ ...expForm, role_title: e.target.value })}
                       />
-                      <Input
-                        type="date"
-                        value={expForm.start_date}
-                        onChange={(e) => setExpForm({ ...expForm, start_date: e.target.value })}
-                      />
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          expForm.employer_name && expForm.role_title && expForm.start_date && addExperienceMutation.mutate()
-                        }
+                      <select
+                        value={expForm.employment_type}
+                        onChange={(e) => setExpForm({ ...expForm, employment_type: e.target.value })}
+                        className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs"
                       >
-                        Add Experience
-                      </Button>
+                        <option value="FULL_TIME">Full-Time</option>
+                        <option value="PART_TIME">Part-Time</option>
+                        <option value="CONTRACT">Contract</option>
+                        <option value="VISITING">Visiting Faculty</option>
+                        <option value="INTERNSHIP">Internship</option>
+                      </select>
+                      <Input
+                        placeholder="Location (City, State)"
+                        value={expForm.location}
+                        onChange={(e) => setExpForm({ ...expForm, location: e.target.value })}
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="mb-1 block text-[10px] font-semibold uppercase text-slate-500">
+                            Start Date {editingExpId ? "" : "*"}
+                          </label>
+                          <Input
+                            type="date"
+                            value={expForm.start_date}
+                            onChange={(e) => setExpForm({ ...expForm, start_date: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[10px] font-semibold uppercase text-slate-500">
+                            End Date
+                          </label>
+                          <Input
+                            type="date"
+                            disabled={expForm.is_current}
+                            value={expForm.is_current ? "" : expForm.end_date}
+                            onChange={(e) => setExpForm({ ...expForm, end_date: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={expForm.is_current}
+                          onChange={(e) =>
+                            setExpForm({
+                              ...expForm,
+                              is_current: e.target.checked,
+                              end_date: e.target.checked ? "" : expForm.end_date,
+                            })
+                          }
+                        />
+                        Currently working here
+                      </label>
+                      <Textarea
+                        placeholder="Key responsibilities / subjects & classes taught"
+                        value={expForm.responsibilities}
+                        onChange={(e) => setExpForm({ ...expForm, responsibilities: e.target.value })}
+                        rows={2}
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={saveExperienceMutation.isPending}
+                          onClick={() => {
+                            setExpError("");
+                            if (!expForm.employer_name.trim() || !expForm.role_title.trim()) {
+                              setExpError("Institution name and role title are required.");
+                              return;
+                            }
+                            if (!editingExpId && !expForm.start_date) {
+                              setExpError("Start date is required.");
+                              return;
+                            }
+                            if (!expForm.is_current && expForm.start_date && expForm.end_date && expForm.end_date < expForm.start_date) {
+                              setExpError("End date cannot be earlier than start date.");
+                              return;
+                            }
+                            saveExperienceMutation.mutate();
+                          }}
+                        >
+                          {saveExperienceMutation.isPending
+                            ? "Saving..."
+                            : editingExpId
+                              ? "Update Experience"
+                              : "Add Experience"}
+                        </Button>
+                        {editingExpId && (
+                          <Button size="sm" variant="ghost" onClick={resetExpForm}>
+                            Cancel
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

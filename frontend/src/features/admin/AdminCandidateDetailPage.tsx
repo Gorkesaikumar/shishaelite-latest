@@ -76,7 +76,8 @@ interface CandidateExperience {
   id: string;
   employer_name: string;
   role_title: string;
-  start_date: string;
+  location?: string;
+  start_date: string | null;
   end_date: string | null;
   is_current: boolean;
   employment_type: string;
@@ -102,6 +103,14 @@ interface AdminCandidateDetail {
   date_joined: string;
   last_login: string | null;
   primary_category: string;
+  candidate_category?: string;
+  total_experience_range?: string;
+  previous_institution?: string;
+  previous_designation?: string;
+  classes_previously_taught?: string[];
+  subjects_previously_taught?: string[];
+  last_drawn_salary?: number | null;
+  reason_for_leaving?: string;
   current_designation: string;
   total_experience_years: string | number;
   current_employer: string;
@@ -483,7 +492,7 @@ export function AdminCandidateDetailPage() {
 
                 {/* Profile Completeness Meter */}
                 <div className="min-w-[180px] rounded-sm border border-[#E5E9F0] bg-[#F8FAFC] p-3.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#102B50]">
+                  <div className="flex items-center justify-between gap-3 text-xs font-bold text-[#102B50]">
                     <span>Profile Completeness</span>
                     <span className="tabular-nums">{candidate.completion?.score ?? candidate.completeness_score}%</span>
                   </div>
@@ -745,9 +754,14 @@ export function AdminCandidateDetailPage() {
               <CardContent className="p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[#102B50]">Professional Experience</h3>
-                  <Badge variant="secondary">
-                    Total Experience: {candidate.total_experience_years || 0} Year(s)
-                  </Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {candidate.total_experience_range && (
+                      <Badge variant="blue">{candidate.total_experience_range}</Badge>
+                    )}
+                    <Badge variant="secondary">
+                      Total Experience: {candidate.total_experience_years || 0} Year(s)
+                    </Badge>
+                  </div>
                 </div>
                 {candidate.experiences.length ? (
                   <div className="space-y-4">
@@ -756,15 +770,20 @@ export function AdminCandidateDetailPage() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p className="text-sm font-bold text-[#102B50]">{exp.role_title}</p>
-                            <p className="text-xs font-medium text-slate-600">{exp.employer_name}</p>
+                            <p className="text-xs font-medium text-slate-600">
+                              {exp.employer_name}
+                              {exp.location ? ` • ${exp.location}` : ""}
+                            </p>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">{exp.employment_type.replace(/_/g, " ")}</Badge>
+                            <Badge variant="secondary">{(exp.employment_type || "FULL_TIME").replace(/_/g, " ")}</Badge>
                             {exp.is_current && <Badge variant="success">Currently Working</Badge>}
                           </div>
                         </div>
                         <p className="mt-2 text-xs text-slate-500">
-                          {exp.start_date} – {exp.is_current ? "Present" : exp.end_date || "Not Provided"}
+                          {exp.start_date
+                            ? `${exp.start_date} – ${exp.is_current ? "Present" : exp.end_date || "Not Provided"}`
+                            : "Dates not specified"}
                         </p>
                         <div className="mt-3">
                           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -777,9 +796,80 @@ export function AdminCandidateDetailPage() {
                       </div>
                     ))}
                   </div>
+                ) : candidate.previous_institution || candidate.previous_designation ? (
+                  <div className="rounded-sm border border-[#E5E9F0] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#102B50]">
+                          {valOrNotProvided(candidate.previous_designation)}
+                        </p>
+                        <p className="text-xs font-medium text-slate-600">
+                          {valOrNotProvided(candidate.previous_institution)}
+                        </p>
+                      </div>
+                      <Badge variant="secondary">Registration Summary</Badge>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">Dates not specified</p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <InfoField
+                        label="Classes Previously Taught"
+                        value={candidate.classes_previously_taught?.join(", ")}
+                      />
+                      <InfoField
+                        label="Subjects Previously Taught"
+                        value={candidate.subjects_previously_taught?.join(", ")}
+                      />
+                      {candidate.last_drawn_salary ? (
+                        <InfoField
+                          label="Last Drawn Salary"
+                          value={`INR ${candidate.last_drawn_salary.toLocaleString()}`}
+                        />
+                      ) : null}
+                      {candidate.reason_for_leaving ? (
+                        <InfoField
+                          label="Reason for Leaving"
+                          value={candidate.reason_for_leaving}
+                        />
+                      ) : null}
+                    </div>
+                  </div>
                 ) : (
                   <p className="text-sm italic text-slate-500">No professional experience provided.</p>
                 )}
+
+                {candidate.experiences.length > 0 &&
+                  (candidate.classes_previously_taught?.length ||
+                    candidate.subjects_previously_taught?.length ||
+                    candidate.last_drawn_salary ||
+                    candidate.reason_for_leaving) && (
+                    <div className="mt-5 border-t border-[#E5E9F0] pt-4">
+                      <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Additional Registration Experience Details
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <InfoField
+                          label="Classes Previously Taught"
+                          value={candidate.classes_previously_taught?.join(", ")}
+                        />
+                        <InfoField
+                          label="Subjects Previously Taught"
+                          value={candidate.subjects_previously_taught?.join(", ")}
+                        />
+                        {candidate.last_drawn_salary ? (
+                          <InfoField
+                            label="Last Drawn Salary"
+                            value={`INR ${candidate.last_drawn_salary.toLocaleString()}`}
+                          />
+                        ) : null}
+                        {candidate.reason_for_leaving ? (
+                          <InfoField
+                            label="Reason for Leaving"
+                            value={candidate.reason_for_leaving}
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
               </CardContent>
             </Card>
           )}
@@ -1116,8 +1206,11 @@ export function AdminCandidateDetailPage() {
                 <ul className="space-y-1 text-xs">
                   {candidate.experiences.map((exp) => (
                     <li key={exp.id}>
-                      <strong>{exp.role_title}</strong> at {exp.employer_name} ({exp.start_date} –{" "}
-                      {exp.is_current ? "Present" : exp.end_date || "Not Provided"})
+                      <strong>{exp.role_title}</strong> at {exp.employer_name} (
+                      {exp.start_date
+                        ? `${exp.start_date} – ${exp.is_current ? "Present" : exp.end_date || "Not Provided"}`
+                        : "Dates not specified"}
+                      )
                     </li>
                   ))}
                 </ul>

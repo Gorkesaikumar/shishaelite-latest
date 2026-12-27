@@ -24,7 +24,39 @@ class CandidateExperienceSerializer(serializers.ModelSerializer):
     class Meta:
         model = CandidateExperience
         fields = "__all__"
-        read_only_fields = ["candidate"]
+        read_only_fields = ["candidate", "created_at", "updated_at"]
+
+    def validate_employer_name(self, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            raise serializers.ValidationError("Company / institution name is required.")
+        return cleaned
+
+    def validate_role_title(self, value: str) -> str:
+        cleaned = (value or "").strip()
+        if not cleaned:
+            raise serializers.ValidationError("Job title / designation is required.")
+        return cleaned
+
+    def validate(self, attrs):
+        instance = self.instance
+        start_date = attrs.get("start_date", instance.start_date if instance else None)
+        end_date = attrs.get("end_date", instance.end_date if instance else None)
+        is_current = attrs.get("is_current", instance.is_current if instance else False)
+
+        # Require start_date when creating a new experience record via the API
+        if instance is None and start_date is None:
+            raise serializers.ValidationError({"start_date": "Start date is required."})
+
+        if is_current:
+            attrs["end_date"] = None
+            end_date = None
+        elif start_date and end_date and end_date < start_date:
+            raise serializers.ValidationError(
+                {"end_date": "End date cannot be earlier than start date."}
+            )
+
+        return attrs
 
 
 class CandidateDocumentSerializer(serializers.ModelSerializer):
@@ -215,22 +247,4 @@ class AdminCandidateDetailSerializer(serializers.ModelSerializer):
         return obj.applications.count()
 
     def get_completion(self, obj):
-        details = get_completion_details(obj)
-        educations_done = len(obj.educations.all()) > 0
-        experiences_done = len(obj.experiences.all()) > 0 or float(obj.total_experience_years or 0) == 0
-        skills_done = bool(obj.teaching_subjects or obj.job_skills or len(obj.skills.all()) > 0)
-        resume_done = any(d.doc_type == CandidateDocument.DocType.RESUME for d in obj.documents.all())
-        personal_done = bool(obj.user.full_name and obj.city and obj.state)
-
-        sections = [
-            {"key": "personal", "label": "Personal Information", "status": "Complete" if personal_done else "Incomplete"},
-            {"key": "education", "label": "Education", "status": "Complete" if educations_done else "Missing"},
-            {"key": "experience", "label": "Experience", "status": "Complete" if experiences_done else "Incomplete"},
-            {"key": "skills", "label": "Skills", "status": "Complete" if skills_done else "Missing"},
-            {"key": "resume", "label": "Resume", "status": "Complete" if resume_done else "Missing"},
-        ]
-        return {
-            "score": details["score"],
-            "missing_fields": details["missing_fields"],
-            "sections": sections,
-        }
+        return get_completion_details(obj)

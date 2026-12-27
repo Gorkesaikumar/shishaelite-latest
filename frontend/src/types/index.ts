@@ -294,7 +294,8 @@ export interface CandidateProfile {
     id: string;
     employer_name: string;
     role_title: string;
-    start_date: string;
+    location?: string;
+    start_date: string | null;
     end_date: string | null;
     is_current: boolean;
     employment_type?: string;

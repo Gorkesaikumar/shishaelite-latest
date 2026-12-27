@@ -44,6 +44,7 @@ from .models import (
     CandidateConsent,
     CandidateDocument,
     CandidateEducation,
+    CandidateExperience,
     CandidateLocationPreference,
     CandidateProfile,
     CandidateSequence,
@@ -54,7 +55,7 @@ from .models import (
     RecruiterNote,
     TeachingQualification,
 )
-from .services import recalculate_completeness
+from .services import build_registration_experience_responsibilities, recalculate_completeness
 from .teacher_registration_serializers import (
     AreaSerializer,
     CandidateActivityLogSerializer,
@@ -264,6 +265,27 @@ class TeacherRegisterView(APIView):
                 availability_status=v["joining_availability"],
                 consent_employer_access=True,
             )
+
+            # Persist real previous experience record for Experienced candidates (without fabricating dates)
+            if (
+                v["candidate_category"] == CandidateProfile.CandidateCategory.EXPERIENCED
+                and (v.get("previous_institution") or "").strip()
+                and (v.get("previous_designation") or "").strip()
+            ):
+                CandidateExperience.objects.create(
+                    candidate=profile,
+                    employer_name=v["previous_institution"].strip(),
+                    role_title=v["previous_designation"].strip(),
+                    start_date=None,
+                    end_date=None,
+                    is_current=False,
+                    employment_type="FULL_TIME",
+                    responsibilities=build_registration_experience_responsibilities(
+                        classes_taught=v.get("classes_previously_taught") or [],
+                        subjects_taught=v.get("subjects_previously_taught") or [],
+                        reason_for_leaving=v.get("reason_for_leaving") or "",
+                    ),
+                )
 
             # Shared Education Record
             CandidateEducation.objects.create(
