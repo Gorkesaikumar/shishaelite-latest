@@ -154,17 +154,26 @@ class AdminJobSerializer(serializers.ModelSerializer):
         model = Job
         fields = "__all__"
         read_only_fields = [
+            "id",
             "slug",
+            "posted_by",
             "moderated_by",
             "moderated_at",
             "approved_by",
             "approved_at",
             "published_by",
             "published_at",
+            "created_at",
+            "updated_at",
         ]
 
     def validate(self, attrs):
-        return validate_and_resolve_location_hierarchy(attrs, instance=self.instance)
+        attrs = validate_and_resolve_location_hierarchy(attrs, instance=self.instance)
+        salary_min = attrs.get("salary_min", getattr(self.instance, "salary_min", None))
+        salary_max = attrs.get("salary_max", getattr(self.instance, "salary_max", None))
+        if salary_min is not None and salary_max is not None and salary_min > salary_max:
+            raise serializers.ValidationError({"salary_max": "Maximum salary must be greater than or equal to minimum salary."})
+        return attrs
 
     def get_organisation_verified(self, obj):
         return obj.organisation.verification_status == "VERIFIED"

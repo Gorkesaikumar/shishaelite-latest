@@ -39,6 +39,8 @@ import {
   InstitutionsPage,
   PrivacyPage,
 } from "@/features/institutions/PublicPages";
+import { ServicesPage } from "@/features/services/ServicesPage";
+import { ServiceDetailPage } from "@/features/services/ServiceDetailPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -91,6 +93,8 @@ export function AppRoutes() {
 
         <Route path="/for-schools" element={<ForSchoolsPage />} />
         <Route path="/institutions" element={<InstitutionsPage />} />
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/services/:slug" element={<ServiceDetailPage />} />
         <Route path="/career-resources" element={<CareerResourcesPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
@@ -105,8 +109,6 @@ export function AppRoutes() {
 
         {/* Legacy route redirects */}
         <Route path="/find-jobs" element={<Navigate to="/jobs" replace />} />
-        <Route path="/services" element={<Navigate to="/institutions" replace />} />
-        <Route path="/services/:slug" element={<Navigate to="/institutions" replace />} />
         <Route path="/hire-educators" element={<Navigate to="/jobs" replace />} />
         <Route path="/institutional-solutions" element={<Navigate to="/institutions" replace />} />
         <Route path="/educator/login" element={<Navigate to="/login" replace />} />

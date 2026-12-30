@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MAX_PHOTO_SIZE_BYTES, MAX_RESUME_SIZE_BYTES } from "@/features/candidates/teacherRegistrationApi";
 import type { CandidateProfile, Job, JobApplication, JobQuestion } from "@/types";
 
 const STEPS = [
@@ -41,7 +42,6 @@ const COUNTRY_CODES = [
 
 const ALLOWED_RESUME_EXTS = [".pdf", ".doc", ".docx"];
 const ALLOWED_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 const personalInfoSchema = z.object({
   first_name_legal: z.string().trim().min(1, "Legal first name is required"),
@@ -264,8 +264,10 @@ export function JobApplicationPage() {
       setResumeError("Unsupported format. Please upload a PDF, DOC, or DOCX file.");
       return;
     }
-    if (file.size > MAX_FILE_BYTES) {
-      setResumeError("Resume file must not exceed 5 MB.");
+    if (file.size > MAX_RESUME_SIZE_BYTES) {
+      setNewResumeFile(null);
+      if (resumeInputRef.current) resumeInputRef.current.value = "";
+      setResumeError("File size must be 2 MB or less.");
       return;
     }
     setNewResumeFile(file);
@@ -277,11 +279,13 @@ export function JobApplicationPage() {
     if (!file) return;
     const ext = getExtension(file.name);
     if (!ALLOWED_IMAGE_EXTS.includes(ext)) {
+      if (photoInputRef.current) photoInputRef.current.value = "";
       setPhotoError("Unsupported format. Please upload a JPG, PNG, or WEBP image.");
       return;
     }
-    if (file.size > MAX_FILE_BYTES) {
-      setPhotoError("Photo size must not exceed 5 MB.");
+    if (file.size > MAX_PHOTO_SIZE_BYTES) {
+      if (photoInputRef.current) photoInputRef.current.value = "";
+      setPhotoError("Photo size must be 1 MB or less.");
       return;
     }
     if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
@@ -311,9 +315,6 @@ export function JobApplicationPage() {
           const key = String(issue.path[0] || "form");
           errs[key] = issue.message;
         }
-      }
-      if (!photoFile && !existingPhotoId) {
-        errs.candidate_photo = "Please upload a candidate photograph.";
       }
       if (Object.keys(errs).length > 0) {
         setFieldErrors(errs);
@@ -669,7 +670,7 @@ export function JobApplicationPage() {
                 <div>
                   <h2 className="text-lg font-bold text-[#071B4D]">Select your resume</h2>
                   <p className="mt-1 text-xs text-[#64748B]">
-                    Upload a new resume (PDF, DOC, or DOCX, max 5 MB) or choose an existing one from your profile.
+                    Upload a new resume (PDF, DOC, or DOCX, max 2 MB) or choose an existing one from your profile.
                   </p>
                 </div>
 
@@ -679,7 +680,7 @@ export function JobApplicationPage() {
                   <p className="mt-2 text-sm font-semibold text-[#071B4D]">
                     Upload your resume
                   </p>
-                  <p className="mt-1 text-xs text-[#64748B]">PDF, DOC, or DOCX up to 5 MB</p>
+                  <p className="mt-1 text-xs text-[#64748B]">PDF, DOC, or DOCX up to 2 MB</p>
                   <input
                     ref={resumeInputRef}
                     type="file"
@@ -886,10 +887,11 @@ export function JobApplicationPage() {
                 {/* Candidate Photo upload */}
                 <div className="border-t border-[#E5E7EB] pt-5">
                   <label className="mb-1 block text-xs font-bold text-[#071B4D]">
-                    Candidate Photo <span className="text-red-600">*</span>
+                    Candidate Photo{" "}
+                    <span className="font-normal text-[#64748B]">(optional)</span>
                   </label>
                   <p className="mb-3 text-xs text-[#64748B]">
-                    Please upload a passport-size photograph with a plain background (JPG, PNG, or WEBP, max 5 MB).
+                    Please upload a passport-size photograph with a plain background (JPG, PNG, or WEBP, max 1 MB).
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
                     <input

@@ -25,6 +25,7 @@ import { AdminLayout } from "@/features/admin/AdminLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DocumentPreviewModal, type PreviewableDocument } from "@/components/ui/DocumentPreviewModal";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { JobApplication, PaginatedResponse } from "@/types";
 
@@ -225,7 +226,7 @@ export function AdminCandidateDetailPage() {
   const [downloadNotice, setDownloadNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [busyDocId, setBusyDocId] = useState<string | null>(null);
   const [photoBlobUrl, setPhotoBlobUrl] = useState<string>("");
-  const [previewDoc, setPreviewDoc] = useState<{ doc: CandidateDocumentMeta; url: string } | null>(null);
+  const [modalPreviewDoc, setModalPreviewDoc] = useState<PreviewableDocument | null>(null);
   const [appsPage, setAppsPage] = useState(1);
 
   const {
@@ -277,46 +278,41 @@ export function AdminCandidateDetailPage() {
     };
   }, [candidate?.photo?.preview_url]);
 
-  // Clean up preview blob URL when closed or unmounted
-  useEffect(() => {
-    return () => {
-      if (previewDoc?.url) URL.revokeObjectURL(previewDoc.url);
-    };
-  }, [previewDoc]);
+  const handleOpenPreview = (doc: CandidateDocumentMeta) => {
+    setDownloadNotice(null);
+    setModalPreviewDoc({
+      id: doc.id,
+      title: doc.title,
+      original_filename: doc.original_filename,
+      file_size: doc.file_size,
+      content_type: doc.content_type,
+      preview_url: doc.preview_url,
+      download_url: doc.download_url,
+    });
+  };
 
-  const handleSecureFileAction = async (
-    doc: CandidateDocumentMeta,
-    mode: "download" | "open" | "inline-preview"
-  ) => {
+  const handleSecureDownload = async (doc: PreviewableDocument) => {
     setDownloadNotice(null);
     setBusyDocId(doc.id);
     try {
-      const url = normalizeApiPath(mode === "download" ? doc.download_url : doc.preview_url);
+      const url = normalizeApiPath(doc.download_url);
       const res = await apiClient.get(url, { responseType: "blob" });
       const blob = new Blob([res.data], {
         type: doc.content_type || String(res.headers["content-type"] || "application/octet-stream"),
       });
       const objectUrl = URL.createObjectURL(blob);
 
-      if (mode === "inline-preview") {
-        if (previewDoc?.url) URL.revokeObjectURL(previewDoc.url);
-        setPreviewDoc({ doc, url: objectUrl });
-      } else if (mode === "open") {
-        window.open(objectUrl, "_blank", "noopener,noreferrer");
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-      } else {
-        const a = document.createElement("a");
-        a.href = objectUrl;
-        a.download = doc.original_filename || "document";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(objectUrl);
-        setDownloadNotice({
-          type: "success",
-          text: `Downloaded "${doc.original_filename}".`,
-        });
-      }
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = doc.original_filename || "document";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+      setDownloadNotice({
+        type: "success",
+        text: `Downloaded "${doc.original_filename}".`,
+      });
     } catch (err: unknown) {
       const statusCode = (err as { response?: { status?: number } })?.response?.status;
       setDownloadNotice({
@@ -360,7 +356,7 @@ export function AdminCandidateDetailPage() {
             size="sm"
             className="gap-1.5 rounded-sm"
             disabled={!candidate?.resume || busyDocId === candidate?.resume?.id}
-            onClick={() => candidate?.resume && handleSecureFileAction(candidate.resume, "download")}
+            onClick={() => candidate?.resume && handleSecureDownload(candidate.resume)}
           >
             {busyDocId === candidate?.resume?.id ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -929,24 +925,21 @@ export function AdminCandidateDetailPage() {
                             </p>
                           </div>
                           <div className="flex flex-wrap gap-2">
-                            {cert.is_previewable && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1.5 rounded-sm"
-                                disabled={busyDocId === cert.id}
-                                onClick={() => handleSecureFileAction(cert, "open")}
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                Preview
-                              </Button>
-                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5 rounded-sm"
+                              onClick={() => handleOpenPreview(cert)}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Preview
+                            </Button>
                             <Button
                               size="sm"
                               variant="primary"
                               className="gap-1.5 rounded-sm"
                               disabled={busyDocId === cert.id}
-                              onClick={() => handleSecureFileAction(cert, "download")}
+                              onClick={() => handleSecureDownload(cert)}
                             >
                               <Download className="h-3.5 w-3.5" />
                               Download
@@ -985,36 +978,21 @@ export function AdminCandidateDetailPage() {
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {candidate.resume.is_previewable && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1.5 rounded-sm"
-                                disabled={busyDocId === candidate.resume.id}
-                                onClick={() => handleSecureFileAction(candidate.resume!, "inline-preview")}
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                Preview Resume
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1.5 rounded-sm"
-                                disabled={busyDocId === candidate.resume.id}
-                                onClick={() => handleSecureFileAction(candidate.resume!, "open")}
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                                Open Resume
-                              </Button>
-                            </>
-                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-1.5 rounded-sm"
+                            onClick={() => handleOpenPreview(candidate.resume!)}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Preview Resume
+                          </Button>
                           <Button
                             size="sm"
                             variant="primary"
                             className="gap-1.5 rounded-sm"
                             disabled={busyDocId === candidate.resume.id}
-                            onClick={() => handleSecureFileAction(candidate.resume!, "download")}
+                            onClick={() => handleSecureDownload(candidate.resume!)}
                           >
                             {busyDocId === candidate.resume.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1025,28 +1003,6 @@ export function AdminCandidateDetailPage() {
                           </Button>
                         </div>
                       </div>
-
-                      {previewDoc && previewDoc.doc.id === candidate.resume.id && (
-                        <div className="overflow-hidden rounded-sm border border-[#E5E9F0]">
-                          <div className="flex items-center justify-between border-b border-[#E5E9F0] bg-[#F8FAFC] px-4 py-2 text-xs">
-                            <span className="font-semibold text-[#102B50]">
-                              Preview: {previewDoc.doc.original_filename}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewDoc(null)}
-                              className="cursor-pointer font-semibold text-slate-500 hover:text-[#102B50]"
-                            >
-                              Close Preview
-                            </button>
-                          </div>
-                          <iframe
-                            src={previewDoc.url}
-                            title={`Resume preview for ${candidate.full_name}`}
-                            className="h-[640px] w-full bg-white"
-                          />
-                        </div>
-                      )}
                     </div>
                   ) : (
                     <p className="text-sm italic text-slate-500">No resume uploaded by this candidate.</p>
@@ -1073,24 +1029,21 @@ export function AdminCandidateDetailPage() {
                             </p>
                           </div>
                           <div className="flex flex-wrap gap-2">
-                            {doc.is_previewable && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-1.5 rounded-sm"
-                                disabled={busyDocId === doc.id}
-                                onClick={() => handleSecureFileAction(doc, "open")}
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                Preview
-                              </Button>
-                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5 rounded-sm"
+                              onClick={() => handleOpenPreview(doc)}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Preview
+                            </Button>
                             <Button
                               size="sm"
                               variant="primary"
                               className="gap-1.5 rounded-sm"
                               disabled={busyDocId === doc.id}
-                              onClick={() => handleSecureFileAction(doc, "download")}
+                              onClick={() => handleSecureDownload(doc)}
                             >
                               <Download className="h-3.5 w-3.5" />
                               Download
@@ -1229,6 +1182,12 @@ export function AdminCandidateDetailPage() {
               </p>
             </div>
           </div>
+
+          <DocumentPreviewModal
+            document={modalPreviewDoc}
+            onClose={() => setModalPreviewDoc(null)}
+            onDownload={handleSecureDownload}
+          />
         </div>
       )}
     </AdminLayout>

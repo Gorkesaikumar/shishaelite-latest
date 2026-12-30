@@ -13,6 +13,11 @@ from apps.notifications.tasks import (
     send_application_status_notification,
 )
 from common.permissions import IsCandidate, IsEmployerUser, has_admin_permission
+from common.utilities.documents import (
+    build_content_disposition,
+    guess_document_content_type,
+    is_preview_request,
+)
 from .models import ApplicationStatusHistory, JobApplication, SavedJob
 from .serializers import (
     ADMIN_STATUS_TRANSITIONS,
@@ -256,7 +261,8 @@ class AdminApplicationViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        preview = str(request.query_params.get("preview", "")).lower() in ("1", "true", "yes")
+        preview = is_preview_request(request)
+        content_type = guess_document_content_type(doc.original_filename)
         log_audit_event(
             actor=request.user,
             action="DOCUMENT_PREVIEWED" if preview else "DOCUMENT_DOWNLOADED",
@@ -268,7 +274,15 @@ class AdminApplicationViewSet(viewsets.ReadOnlyModelViewSet):
                 "doc_type": doc.doc_type,
             },
         )
-        response = FileResponse(file_handle, as_attachment=not preview, filename=doc.original_filename)
+        response = FileResponse(
+            file_handle,
+            as_attachment=not preview,
+            filename=doc.original_filename,
+            content_type=content_type,
+        )
+        response["Content-Disposition"] = build_content_disposition(
+            doc.original_filename, inline=preview
+        )
         response["X-Content-Type-Options"] = "nosniff"
         return response
 

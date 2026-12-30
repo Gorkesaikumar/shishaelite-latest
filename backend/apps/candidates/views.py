@@ -1,5 +1,4 @@
-import mimetypes
-
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Case, Count, IntegerField, Q, When
 from django.http import FileResponse
@@ -17,6 +16,12 @@ from apps.jobs.serializers import JobSerializer
 from apps.notifications.models import Notification
 from apps.notifications.serializers import NotificationSerializer
 from common.permissions import IsCandidate, IsPlatformAdmin, has_admin_permission
+from common.utilities.documents import (
+    build_content_disposition,
+    guess_document_content_type,
+    is_preview_request,
+)
+from .constants import MAX_PHOTO_SIZE_BYTES, MAX_RESUME_SIZE_BYTES
 from .models import (
     CandidateDocument,
     CandidateEducation,
@@ -136,10 +141,27 @@ class CandidateDocumentViewSet(viewsets.ModelViewSet):
         title = request.data.get("title") or file_obj.name
         is_primary = str(request.data.get("is_primary_resume", "true")).lower() in ("true", "1", "yes")
 
-        if doc_type == CandidateDocument.DocType.RESUME and is_primary:
-            CandidateDocument.objects.filter(candidate=profile, doc_type=CandidateDocument.DocType.RESUME).update(
-                is_primary_resume=False
+        if doc_type == CandidateDocument.DocType.PHOTO and file_obj.size > MAX_PHOTO_SIZE_BYTES:
+            return Response(
+                {"detail": "Candidate photo size cannot exceed 1 MB."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
+
+        if doc_type == CandidateDocument.DocType.RESUME:
+            if file_obj.size > MAX_RESUME_SIZE_BYTES:
+                return Response(
+                    {"detail": "Resume file size cannot exceed 2 MB."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if (file_obj.name or "").lower().endswith(".pdf"):
+                pos = file_obj.tell()
+                header = file_obj.read(5)
+                file_obj.seek(pos)
+                if header != b"%PDF-":
+                    return Response(
+                        {"detail": "Uploaded file is not a valid PDF document."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
         doc = CandidateDocument(
             candidate=profile,
@@ -150,7 +172,19 @@ class CandidateDocumentViewSet(viewsets.ModelViewSet):
             file_size=file_obj.size,
             is_primary_resume=is_primary if doc_type == CandidateDocument.DocType.RESUME else False,
         )
-        doc.full_clean()
+        try:
+            doc.full_clean()
+        except DjangoValidationError as exc:
+            return Response(
+                {"detail": "; ".join(exc.messages) if hasattr(exc, "messages") else str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if doc_type == CandidateDocument.DocType.RESUME and is_primary:
+            CandidateDocument.objects.filter(candidate=profile, doc_type=CandidateDocument.DocType.RESUME).update(
+                is_primary_resume=False
+            )
+
         doc.save()
         recalculate_completeness(profile)
         return Response(CandidateDocumentSerializer(doc).data, status=status.HTTP_201_CREATED)
@@ -372,9 +406,8 @@ class AdminCandidateViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        preview = str(request.query_params.get("preview", "")).lower() in ("1", "true", "yes")
-        guessed_type, _ = mimetypes.guess_type(doc.original_filename or "")
-        content_type = guessed_type or "application/octet-stream"
+        preview = is_preview_request(request)
+        content_type = guess_document_content_type(doc.original_filename)
 
         log_audit_event(
             actor=request.user,
@@ -392,6 +425,9 @@ class AdminCandidateViewSet(viewsets.ReadOnlyModelViewSet):
             as_attachment=not preview,
             filename=doc.original_filename,
             content_type=content_type,
+        )
+        response["Content-Disposition"] = build_content_disposition(
+            doc.original_filename, inline=preview
         )
         response["X-Content-Type-Options"] = "nosniff"
         return response

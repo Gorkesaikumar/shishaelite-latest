@@ -17,6 +17,7 @@ import { setAccessToken } from "@/lib/api/client";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { CityAreaSelector } from "@/components/candidates/CityAreaSelector";
 import {
+  MAX_RESUME_SIZE_BYTES,
   checkCandidateDuplicate,
   fetchRegistrationOptions,
   submitTeacherRegistration,
@@ -75,14 +76,7 @@ interface FormState {
   passing_year: string;
   marks_value: string;
   marks_scale: "PERCENTAGE" | "CGPA";
-  pg_degree: string;
-  pg_specialization: string;
-  pg_institution: string;
-  pg_year: string;
   teaching_qualification_status: string;
-  teaching_qualification_name: string;
-  teaching_qualification_institution: string;
-  teaching_qualification_year: string;
   additional_certifications: string;
   eligibility_certificates: string[];
   eligibility_certificate_details: Record<
@@ -131,14 +125,7 @@ const INITIAL_FORM: FormState = {
   passing_year: "",
   marks_value: "",
   marks_scale: "PERCENTAGE",
-  pg_degree: "",
-  pg_specialization: "",
-  pg_institution: "",
-  pg_year: "",
   teaching_qualification_status: "",
-  teaching_qualification_name: "",
-  teaching_qualification_institution: "",
-  teaching_qualification_year: "",
   additional_certifications: "",
   eligibility_certificates: [],
   eligibility_certificate_details: {},
@@ -342,13 +329,17 @@ export function CandidateRegisterPage() {
       setResumeFile(null);
       return;
     }
-    const maxBytes = options?.limits.max_resume_size_bytes ?? 5 * 1024 * 1024;
+    const maxBytes = MAX_RESUME_SIZE_BYTES;
     if (!file.name.toLowerCase().endsWith(".pdf")) {
+      setResumeFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       setResumeError("Only PDF resumes are accepted.");
       return;
     }
     if (file.size > maxBytes) {
-      setResumeError("Resume file size must not exceed 5 MB.");
+      setResumeFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setResumeError("File size must be 2 MB or less.");
       return;
     }
     setResumeFile(file);
@@ -425,7 +416,7 @@ export function CandidateRegisterPage() {
         e.marks_value = "CGPA cannot exceed 10.";
       }
       if (!form.teaching_qualification_status) {
-        e.teaching_qualification_status = "Select your teaching qualification status.";
+        e.teaching_qualification_status = "Select your teaching qualification.";
       }
       if (form.eligibility_certificates.length === 0) {
         e.eligibility_certificates = "Select applicable certificate(s) or None.";
@@ -543,16 +534,7 @@ export function CandidateRegisterPage() {
         passing_year: Number(form.passing_year),
         marks_value: Number(form.marks_value),
         marks_scale: form.marks_scale,
-        pg_degree: form.pg_degree.trim(),
-        pg_specialization: form.pg_specialization.trim(),
-        pg_institution: form.pg_institution.trim(),
-        pg_year: form.pg_year ? Number(form.pg_year) : null,
         teaching_qualification_status: form.teaching_qualification_status,
-        teaching_qualification_name: form.teaching_qualification_name.trim(),
-        teaching_qualification_institution: form.teaching_qualification_institution.trim(),
-        teaching_qualification_year: form.teaching_qualification_year
-          ? Number(form.teaching_qualification_year)
-          : null,
         additional_certifications: form.additional_certifications.trim(),
         eligibility_certificates: form.eligibility_certificates,
         eligibility_certificate_details: form.eligibility_certificate_details,
@@ -595,12 +577,6 @@ export function CandidateRegisterPage() {
       setSubmitting(false);
     }
   };
-
-  const showTeachingDetails =
-    form.teaching_qualification_status &&
-    !["No teaching qualification", "Not applicable"].includes(
-      form.teaching_qualification_status
-    );
 
   const statesList = options?.indian_states ?? FALLBACK_STATES;
 
@@ -1129,46 +1105,10 @@ export function CandidateRegisterPage() {
                   </div>
                 </div>
 
-                {/* Optional Post-Graduation */}
-                <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
-                  <p className="text-sm font-bold text-[#10264D]">
-                    Post-Graduation Qualification (optional)
-                  </p>
-                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                    <input
-                      className={INPUT_CLASS}
-                      placeholder="Degree (e.g. M.Sc.)"
-                      value={form.pg_degree}
-                      onChange={(e) => update("pg_degree", e.target.value)}
-                    />
-                    <input
-                      className={INPUT_CLASS}
-                      placeholder="Specialization"
-                      value={form.pg_specialization}
-                      onChange={(e) => update("pg_specialization", e.target.value)}
-                    />
-                    <input
-                      className={INPUT_CLASS}
-                      placeholder="Institution"
-                      value={form.pg_institution}
-                      onChange={(e) => update("pg_institution", e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      min={1960}
-                      max={2035}
-                      className={INPUT_CLASS}
-                      placeholder="Year"
-                      value={form.pg_year}
-                      onChange={(e) => update("pg_year", e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {/* Single consolidated Teaching Qualification Status */}
+                {/* Single consolidated Teaching Qualification */}
                 <div className="space-y-4">
                   <div>
-                    <FieldLabel required>Teaching Qualification Status</FieldLabel>
+                    <FieldLabel required>Teaching Qualification</FieldLabel>
                     <select
                       className={INPUT_CLASS}
                       value={form.teaching_qualification_status}
@@ -1176,7 +1116,7 @@ export function CandidateRegisterPage() {
                         update("teaching_qualification_status", e.target.value)
                       }
                     >
-                      <option value="">Select teaching qualification status</option>
+                      <option value="">Select teaching qualification</option>
                       {(options?.teaching_qualification_statuses ?? []).map((t) => (
                         <option key={t} value={t}>
                           {t}
@@ -1185,38 +1125,6 @@ export function CandidateRegisterPage() {
                     </select>
                     <FieldError message={errors.teaching_qualification_status} />
                   </div>
-
-                  {showTeachingDetails && (
-                    <div className="grid gap-4 rounded-md border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-3">
-                      <input
-                        className={INPUT_CLASS}
-                        placeholder="Qualification name"
-                        value={form.teaching_qualification_name}
-                        onChange={(e) =>
-                          update("teaching_qualification_name", e.target.value)
-                        }
-                      />
-                      <input
-                        className={INPUT_CLASS}
-                        placeholder="Institution"
-                        value={form.teaching_qualification_institution}
-                        onChange={(e) =>
-                          update("teaching_qualification_institution", e.target.value)
-                        }
-                      />
-                      <input
-                        type="number"
-                        min={1960}
-                        max={2035}
-                        className={INPUT_CLASS}
-                        placeholder="Completion / expected year"
-                        value={form.teaching_qualification_year}
-                        onChange={(e) =>
-                          update("teaching_qualification_year", e.target.value)
-                        }
-                      />
-                    </div>
-                  )}
 
                   <div>
                     <FieldLabel>Additional Certifications / Qualifications (optional)</FieldLabel>
@@ -1475,7 +1383,7 @@ export function CandidateRegisterPage() {
 
                 {/* Resume Upload */}
                 <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-5">
-                  <FieldLabel required>Upload Updated Resume (PDF only, max 5 MB)</FieldLabel>
+                  <FieldLabel required>Upload Updated Resume (PDF only, max 2 MB)</FieldLabel>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -1495,7 +1403,7 @@ export function CandidateRegisterPage() {
                         Click to upload PDF resume
                       </span>
                       <span className="mt-1 text-xs text-[#697386]">
-                        Maximum file size: 5 MB · Stored securely in private storage
+                        Maximum file size: 2 MB · Stored securely in private storage
                       </span>
                     </button>
                   ) : (

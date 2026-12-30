@@ -1510,12 +1510,17 @@ export function AdminDashboardPage({ section = "overview" }: { section?: AdminSe
                           </Button>
                         )}
 
-                        {/* PUBLISHED (ACTIVE): View Public Job | Unpublish | Duplicate */}
+                        {/* PUBLISHED (ACTIVE): View Public Job | Edit | Unpublish | Duplicate */}
                         {isPublished && (
                           <>
                             <Link to={`/jobs/${job.slug}`} target="_blank" rel="noopener noreferrer">
                               <Button size="sm" variant="outline">
                                 View Public Job
+                              </Button>
+                            </Link>
+                            <Link to={`/admin/jobs/create?edit=${job.id}`}>
+                              <Button size="sm" variant="outline">
+                                Edit
                               </Button>
                             </Link>
                             {allowed.includes("UNPUBLISH") && (
@@ -1543,6 +1548,15 @@ export function AdminDashboardPage({ section = "overview" }: { section?: AdminSe
                               Duplicate
                             </Button>
                           </>
+                        )}
+
+                        {/* Edit button for all non-published job statuses */}
+                        {!isPublished && (
+                          <Link to={`/admin/jobs/create?edit=${job.id}`}>
+                            <Button size="sm" variant="outline">
+                              Edit
+                            </Button>
+                          </Link>
                         )}
 
                         {/* REJECTED / EXPIRED: Reopen */}

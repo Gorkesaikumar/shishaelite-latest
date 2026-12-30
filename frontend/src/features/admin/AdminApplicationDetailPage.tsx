@@ -29,6 +29,7 @@ import { AdminLayout } from "@/features/admin/AdminLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DocumentPreviewModal, type PreviewableDocument } from "@/components/ui/DocumentPreviewModal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import type { AdminApplicationDetail, ApplicationDocumentMeta } from "@/types";
@@ -106,6 +107,7 @@ export function AdminApplicationDetailPage() {
   const [downloadError, setDownloadError] = useState("");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [photoBlobUrl, setPhotoBlobUrl] = useState<string>("");
+  const [previewDoc, setPreviewDoc] = useState<PreviewableDocument | null>(null);
 
   // Status update modal state
   const [statusModalOpen, setStatusModalOpen] = useState(false);
@@ -197,29 +199,24 @@ export function AdminApplicationDetailPage() {
     },
   });
 
-  const handleSecureFileAction = async (doc: ApplicationDocumentMeta, preview = false) => {
+  const handleSecureDownload = async (doc: PreviewableDocument) => {
     setDownloadError("");
     setDownloadingId(doc.id);
     try {
-      const url = normalizeApiPath(preview ? doc.preview_url : doc.download_url);
+      const url = normalizeApiPath(doc.download_url);
       const res = await apiClient.get(url, { responseType: "blob" });
       const blob = new Blob([res.data], {
         type: doc.content_type || String(res.headers["content-type"] || "application/octet-stream"),
       });
       const objectUrl = URL.createObjectURL(blob);
 
-      if (preview) {
-        window.open(objectUrl, "_blank", "noopener,noreferrer");
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-      } else {
-        const a = document.createElement("a");
-        a.href = objectUrl;
-        a.download = doc.original_filename || "document";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(objectUrl);
-      }
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = doc.original_filename || "document";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
     } catch (err: any) {
       setDownloadError(
         err?.response?.status === 404
@@ -229,6 +226,19 @@ export function AdminApplicationDetailPage() {
     } finally {
       setDownloadingId(null);
     }
+  };
+
+  const handleOpenPreview = (doc: ApplicationDocumentMeta) => {
+    setDownloadError("");
+    setPreviewDoc({
+      id: doc.id,
+      title: doc.title,
+      original_filename: doc.original_filename,
+      file_size: doc.file_size,
+      content_type: doc.content_type,
+      preview_url: doc.preview_url,
+      download_url: doc.download_url,
+    });
   };
 
   const openStatusModal = (preset?: string) => {
@@ -371,7 +381,7 @@ export function AdminApplicationDetailPage() {
                       variant="primary"
                       size="sm"
                       disabled={!app.resume_meta || downloadingId === app.resume_meta?.id}
-                      onClick={() => app.resume_meta && handleSecureFileAction(app.resume_meta, false)}
+                      onClick={() => app.resume_meta && handleSecureDownload(app.resume_meta)}
                       className="gap-1.5"
                       title={!app.resume_meta ? "No resume uploaded for this application" : "Download original resume"}
                     >
@@ -730,8 +740,7 @@ export function AdminApplicationDetailPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={downloadingId === app.resume_meta.id}
-                              onClick={() => handleSecureFileAction(app.resume_meta!, true)}
+                              onClick={() => handleOpenPreview(app.resume_meta!)}
                               className="gap-1.5"
                             >
                               <Eye className="h-3.5 w-3.5" /> Preview
@@ -740,7 +749,7 @@ export function AdminApplicationDetailPage() {
                               variant="primary"
                               size="sm"
                               disabled={downloadingId === app.resume_meta.id}
-                              onClick={() => handleSecureFileAction(app.resume_meta!, false)}
+                              onClick={() => handleSecureDownload(app.resume_meta!)}
                               className="gap-1.5"
                             >
                               <Download className="h-3.5 w-3.5" /> Download Resume
@@ -783,8 +792,7 @@ export function AdminApplicationDetailPage() {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  disabled={downloadingId === doc.id}
-                                  onClick={() => handleSecureFileAction(doc, true)}
+                                  onClick={() => handleOpenPreview(doc)}
                                   className="gap-1"
                                 >
                                   <Eye className="h-3.5 w-3.5" /> Preview
@@ -793,7 +801,7 @@ export function AdminApplicationDetailPage() {
                                   variant="outline"
                                   size="sm"
                                   disabled={downloadingId === doc.id}
-                                  onClick={() => handleSecureFileAction(doc, false)}
+                                  onClick={() => handleSecureDownload(doc)}
                                   className="gap-1"
                                 >
                                   <Download className="h-3.5 w-3.5" /> Download
@@ -832,15 +840,12 @@ export function AdminApplicationDetailPage() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleSecureFileAction({
+                                    handleSecureDownload({
                                       id: item.document_id || item.id,
-                                      doc_type: "OTHER",
                                       title: item.label,
                                       original_filename: String(item.answer || "attachment"),
                                       file_size: 0,
                                       content_type: "application/octet-stream",
-                                      is_primary_resume: false,
-                                      uploaded_at: null,
                                       download_url: item.download_url!,
                                       preview_url: `${item.download_url!}?preview=1`,
                                     })
@@ -1119,6 +1124,12 @@ export function AdminApplicationDetailPage() {
                 </div>
               </div>
             )}
+
+            <DocumentPreviewModal
+              document={previewDoc}
+              onClose={() => setPreviewDoc(null)}
+              onDownload={handleSecureDownload}
+            />
           </>
         )}
       </div>

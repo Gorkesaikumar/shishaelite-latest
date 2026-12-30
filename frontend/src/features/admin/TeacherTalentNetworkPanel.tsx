@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bar,
   BarChart,
@@ -17,10 +17,14 @@ import {
   YAxis,
 } from "recharts";
 import {
+  AlertTriangle,
+  CheckCircle2,
   Download,
   ExternalLink,
+  Loader2,
   RefreshCw,
   Search,
+  Trash2,
   TrendingUp,
   UserCheck,
   Users,
@@ -97,8 +101,25 @@ const WORKFLOW_STATUSES = [
 ];
 
 export function TeacherTalentNetworkPanel() {
+  const queryClient = useQueryClient();
   const [range, setRange] = useState<"7d" | "30d" | "90d" | "6m" | "12m">("30d");
   const [activeTab, setActiveTab] = useState<"overview" | "directory">("overview");
+
+  // Delete confirmation & toast state
+  const [deleteTarget, setDeleteTarget] = useState<CandidateRow | null>(null);
+  const [showDeleteAllModal, setShowDeleteAllModal] = useState(false);
+  const [deleteAllConfirmText, setDeleteAllConfirmText] = useState("");
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+  };
 
   // Directory filters
   const [search, setSearch] = useState("");
@@ -214,11 +235,58 @@ export function TeacherTalentNetworkPanel() {
   });
 
   const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["tn"] });
     refetchOverview();
     refetchTrends();
     refetchRecent();
     refetchDirectory();
   };
+
+  const totalCandidateCount = overview?.total_candidates ?? directoryData?.count ?? 0;
+
+  const deleteSingleMutation = useMutation({
+    mutationFn: async (candidate: CandidateRow) => {
+      const res = await apiClient.delete(`/admin/talent-network/candidates/${candidate.id}/`);
+      return res.data;
+    },
+    onSuccess: (data, candidate) => {
+      setDeleteTarget(null);
+      queryClient.invalidateQueries({ queryKey: ["tn"] });
+      showToast(
+        "success",
+        data?.message || `Deleted candidate ${candidate.full_name} (${candidate.candidate_code}).`
+      );
+    },
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        "Failed to delete candidate. Please try again.";
+      showToast("error", detail);
+    },
+  });
+
+  const deleteAllMutation = useMutation({
+    mutationFn: async (confirmText: string) => {
+      const res = await apiClient.post("/admin/talent-network/candidates/delete-all/", {
+        confirmText,
+      });
+      return res.data as { deletedCount?: number; deleted_count?: number; message?: string };
+    },
+    onSuccess: (data) => {
+      const count = data?.deletedCount ?? data?.deleted_count ?? 0;
+      setShowDeleteAllModal(false);
+      setDeleteAllConfirmText("");
+      setPage(1);
+      queryClient.invalidateQueries({ queryKey: ["tn"] });
+      showToast("success", data?.message || `Successfully deleted ${count} candidate(s).`);
+    },
+    onError: (err: unknown) => {
+      const detail =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        "Failed to delete all candidates. Please try again.";
+      showToast("error", detail);
+    },
+  });
 
   const handleExport = async () => {
     const expParams = new URLSearchParams();
@@ -321,12 +389,24 @@ export function TeacherTalentNetworkPanel() {
                 </span>
               </td>
               <td className="px-3 py-3 text-right">
-                <Link
-                  to={`/admin/candidates/${c.id}`}
-                  className="inline-flex items-center gap-1 rounded-sm bg-[#10264D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1769AA]"
-                >
-                  View <ExternalLink className="h-3 w-3" />
-                </Link>
+                <div className="inline-flex items-center justify-end gap-1.5">
+                  <Link
+                    to={`/admin/candidates/${c.id}`}
+                    className="inline-flex items-center gap-1 rounded-sm bg-[#10264D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1769AA]"
+                  >
+                    View <ExternalLink className="h-3 w-3" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(c)}
+                    disabled={deleteSingleMutation.isPending && deleteTarget?.id === c.id}
+                    aria-label={`Delete ${c.full_name}`}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition-colors hover:border-rose-600 hover:bg-rose-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Delete
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
@@ -616,15 +696,31 @@ export function TeacherTalentNetworkPanel() {
 
           {/* Recent Registrations */}
           <Card className="rounded-sm border-[#E5E9F0] shadow-none">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
               <CardTitle className="text-sm font-bold text-[#10264D]">Recent Registrations</CardTitle>
-              <button
-                type="button"
-                onClick={() => setActiveTab("directory")}
-                className="cursor-pointer text-xs font-bold text-[#1769AA] hover:underline"
-              >
-                View All Candidates →
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={totalCandidateCount === 0}
+                  onClick={() => {
+                    setDeleteAllConfirmText("");
+                    setShowDeleteAllModal(true);
+                  }}
+                  className="h-8 gap-1.5 rounded-sm border-rose-300 bg-rose-50 text-xs font-bold text-rose-700 hover:border-rose-600 hover:bg-rose-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete All Candidates
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("directory")}
+                  className="cursor-pointer text-xs font-bold text-[#1769AA] hover:underline"
+                >
+                  View All Candidates →
+                </button>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               {recentData?.results?.length ? (
@@ -639,6 +735,25 @@ export function TeacherTalentNetworkPanel() {
 
       {activeTab === "directory" && (
         <Card className="rounded-sm border-[#E5E9F0] shadow-none">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[#E5E9F0] pb-3">
+            <CardTitle className="text-sm font-bold text-[#10264D]">
+              All Registered Candidates ({directoryData?.count ?? totalCandidateCount})
+            </CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={totalCandidateCount === 0}
+              onClick={() => {
+                setDeleteAllConfirmText("");
+                setShowDeleteAllModal(true);
+              }}
+              className="h-8 gap-1.5 rounded-sm border-rose-300 bg-rose-50 text-xs font-bold text-rose-700 hover:border-rose-600 hover:bg-rose-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete All Candidates
+            </Button>
+          </CardHeader>
           <CardContent className="space-y-4 p-5">
             {/* Multi-filter bar */}
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -784,6 +899,186 @@ export function TeacherTalentNetworkPanel() {
             )}
           </CardContent>
         </Card>
+      )}
+      {/* Toast notification */}
+      {toast && (
+        <div
+          role={toast.type === "error" ? "alert" : "status"}
+          className={`fixed bottom-5 right-5 z-[10000] flex max-w-md items-center gap-2.5 rounded-sm border px-4 py-3 text-xs font-semibold shadow-xl ${
+            toast.type === "success"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+              : "border-rose-300 bg-rose-50 text-rose-900"
+          }`}
+        >
+          {toast.type === "success" ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          ) : (
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+          )}
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="ml-2 cursor-pointer text-current opacity-60 hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Single Candidate Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-candidate-title"
+        >
+          <div className="w-full max-w-md rounded-sm border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 id="delete-candidate-title" className="text-base font-bold text-[#10264D]">
+                  Delete Candidate
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Delete{" "}
+                  <span className="font-bold text-[#10264D]">{deleteTarget.full_name}</span>
+                  {deleteTarget.candidate_code && deleteTarget.candidate_code !== "—" ? (
+                    <>
+                      {" "}
+                      (<span className="font-mono font-semibold">{deleteTarget.candidate_code}</span>)
+                    </>
+                  ) : null}
+                  ? This will permanently remove their profile, documents, and applications.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={deleteSingleMutation.isPending}
+                onClick={() => setDeleteTarget(null)}
+                className="h-9 rounded-sm text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={deleteSingleMutation.isPending}
+                onClick={() => deleteSingleMutation.mutate(deleteTarget)}
+                className="h-9 gap-1.5 rounded-sm bg-rose-600 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                {deleteSingleMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete Permanently
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete All Candidates Strict Confirmation Modal */}
+      {showDeleteAllModal && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-all-candidates-title"
+        >
+          <div className="w-full max-w-md rounded-sm border border-rose-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 id="delete-all-candidates-title" className="text-base font-bold text-rose-800">
+                  Delete All Candidates
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  You are about to permanently delete{" "}
+                  <span className="font-extrabold text-rose-700">{totalCandidateCount}</span>{" "}
+                  candidate{totalCandidateCount === 1 ? "" : "s"} along with their profiles,
+                  uploaded documents, and applications.
+                </p>
+                <p className="mt-2 text-xs text-slate-500">
+                  Admin, Super Admin, Employer accounts, and Job listings will NOT be affected.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <label
+                htmlFor="delete-all-confirm-input"
+                className="block text-xs font-bold text-slate-700"
+              >
+                Type <span className="font-mono text-rose-700">DELETE ALL</span> to confirm
+              </label>
+              <Input
+                id="delete-all-confirm-input"
+                type="text"
+                autoComplete="off"
+                value={deleteAllConfirmText}
+                onChange={(e) => setDeleteAllConfirmText(e.target.value)}
+                placeholder="DELETE ALL"
+                disabled={deleteAllMutation.isPending}
+                className="mt-1.5 h-9 font-mono text-xs"
+              />
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={deleteAllMutation.isPending}
+                onClick={() => {
+                  setShowDeleteAllModal(false);
+                  setDeleteAllConfirmText("");
+                }}
+                className="h-9 rounded-sm text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  deleteAllConfirmText.trim() !== "DELETE ALL" || deleteAllMutation.isPending
+                }
+                onClick={() => deleteAllMutation.mutate(deleteAllConfirmText.trim())}
+                className="h-9 gap-1.5 rounded-sm bg-rose-600 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleteAllMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Deleting All...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete All Candidates
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

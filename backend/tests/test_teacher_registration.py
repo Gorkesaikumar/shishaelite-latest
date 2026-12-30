@@ -213,3 +213,31 @@ class TestTeacherRegistrationSystem:
 
         export_res = self.client.get("/api/v1/candidates/admin-list/export/")
         assert export_res.status_code == 200
+
+    def test_resume_size_limit_2mb(self):
+        opt_res = self.client.get("/api/v1/candidates/registration-options/")
+        assert opt_res.status_code == 200
+        assert opt_res.data["limits"]["max_resume_size_bytes"] == 2 * 1024 * 1024
+
+        # 2.1 MB PDF must be rejected with HTTP 400
+        oversized_payload = _base_payload("oversized@example.com", "9876543211", "FRESHER")
+        oversized_pdf = _fake_pdf("big.pdf", size_extra=int(2.1 * 1024 * 1024))
+        bad_res = self.client.post(
+            "/api/v1/candidates/register/",
+            {"payload": json.dumps(oversized_payload), "resume": oversized_pdf},
+            format="multipart",
+        )
+        assert bad_res.status_code == 400
+        assert "2 MB" in str(bad_res.data)
+        assert not CandidateProfile.objects.filter(user__email="oversized@example.com").exists()
+
+        # 1.9 MB PDF must succeed with HTTP 201
+        valid_payload = _base_payload("valid19mb@example.com", "9876543212", "FRESHER")
+        valid_pdf = _fake_pdf("valid.pdf", size_extra=int(1.9 * 1024 * 1024))
+        ok_res = self.client.post(
+            "/api/v1/candidates/register/",
+            {"payload": json.dumps(valid_payload), "resume": valid_pdf},
+            format="multipart",
+        )
+        assert ok_res.status_code == 201, ok_res.data
+        assert CandidateProfile.objects.filter(user__email="valid19mb@example.com").exists()

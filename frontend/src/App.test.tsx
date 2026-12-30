@@ -66,21 +66,21 @@ describe("ShikshaElite App", () => {
     fireEvent.click(employerSolutionsBtn);
     const megaMenu = within(screen.getByRole("region", { name: /Employer Solutions mega menu/i }));
     expect(megaMenu.getByRole("tab", { name: /^Consulting$/i })).toHaveAttribute("aria-selected", "true");
-    expect(megaMenu.getByRole("link", { name: /^All Services$/i })).toHaveAttribute("href", "/institutions");
-    expect(megaMenu.getByRole("link", { name: /^Leadership Recruitment$/i })).toHaveAttribute("href", "/leadership-jobs");
-    expect(megaMenu.getByRole("link", { name: /^Teacher Placement$/i })).toHaveAttribute("href", "/teaching-jobs");
-    expect(megaMenu.getByRole("link", { name: /^School Setup & Affiliation$/i })).toHaveAttribute("href", "/institutions#consultation-form");
-    expect(megaMenu.getByRole("link", { name: /^Branding & Marketing$/i })).toHaveAttribute("href", "/institutions#consultation-form");
+    expect(megaMenu.getByRole("link", { name: /^All Services$/i })).toHaveAttribute("href", "/services");
+    expect(megaMenu.getByRole("link", { name: /^Leadership Recruitment$/i })).toHaveAttribute("href", "/services/principal-leadership-placement");
+    expect(megaMenu.getByRole("link", { name: /^Teacher Placement$/i })).toHaveAttribute("href", "/services/teacher-recruitment-placement");
+    expect(megaMenu.getByRole("link", { name: /^School Setup & Affiliation$/i })).toHaveAttribute("href", "/services/affiliation-compliance");
+    expect(megaMenu.getByRole("link", { name: /^Branding & Marketing$/i })).toHaveAttribute("href", "/services/branding-marketing");
     expect(megaMenu.getByRole("link", { name: /Explore services/i })).toHaveAttribute("href", "/institutions");
 
     const techTab = megaMenu.getByRole("tab", { name: /^Technology$/i });
     fireEvent.mouseEnter(techTab);
     expect(techTab).toHaveAttribute("aria-selected", "true");
-    expect(megaMenu.getByRole("link", { name: /^ERP Implementation$/i })).toHaveAttribute("href", "/institutions#consultation-form");
-    expect(megaMenu.getByRole("link", { name: /^HRMS Solutions$/i })).toHaveAttribute("href", "/institutions#consultation-form");
-    expect(megaMenu.getByRole("link", { name: /^Digital Classrooms$/i })).toHaveAttribute("href", "/institutions#consultation-form");
-    expect(megaMenu.getByRole("link", { name: /^Digital Transformation$/i })).toHaveAttribute("href", "/institutions#consultation-form");
-    expect(megaMenu.getByRole("link", { name: /Explore solution/i })).toHaveAttribute("href", "/institutions#consultation-form");
+    expect(megaMenu.getByRole("link", { name: /^ERP Implementation$/i })).toHaveAttribute("href", "/services/technology-digital-solutions");
+    expect(megaMenu.getByRole("link", { name: /^HRMS Solutions$/i })).toHaveAttribute("href", "/services/technology-digital-solutions");
+    expect(megaMenu.getByRole("link", { name: /^Digital Classrooms$/i })).toHaveAttribute("href", "/services/technology-digital-solutions");
+    expect(megaMenu.getByRole("link", { name: /^Digital Transformation$/i })).toHaveAttribute("href", "/services/technology-digital-solutions");
+    expect(megaMenu.getByRole("link", { name: /Explore solution/i })).toHaveAttribute("href", "/services/technology-digital-solutions");
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("region", { name: /Employer Solutions mega menu/i })).not.toBeInTheDocument();

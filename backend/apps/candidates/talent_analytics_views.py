@@ -1,20 +1,110 @@
+import logging
 from collections import Counter
 from datetime import datetime, timedelta
 
+from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDay, TruncMonth, TruncWeek, TruncYear
 from django.utils import timezone
+from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+from apps.audit.services import log_audit_event
 from common.permissions import has_admin_permission
 from .models import (
+    CandidateDocument,
     CandidateEducation,
     CandidateLocationPreference,
     CandidateProfile,
     CareerPreference,
 )
+
+logger = logging.getLogger(__name__)
+
+
+def _client_ip(request) -> str | None:
+    xff = request.META.get("HTTP_X_FORWARDED_FOR")
+    if xff:
+        return xff.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR")
+
+
+def _cleanup_stored_files(file_refs: list[tuple]) -> None:
+    """Safely delete stored candidate document files without failing on missing files."""
+    for storage, name in file_refs:
+        if not name:
+            continue
+        try:
+            storage.delete(name)
+        except Exception as exc:
+            logger.warning("Failed to delete candidate file '%s': %s", name, exc)
+
+
+def _perform_delete_all_candidates(request) -> Response:
+    confirm_text = str(request.data.get("confirmText") or request.data.get("confirm_text") or "").strip()
+    if confirm_text != "DELETE ALL":
+        return Response(
+            {"detail": 'Confirmation failed. Please type "DELETE ALL" to delete all candidates.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    with transaction.atomic():
+        # Strictly target candidate profiles; never touch Admin, Super Admin, Moderator, Recruiter, or Employer accounts.
+        profiles = list(
+            CandidateProfile.objects.select_related("user")
+            .filter(
+                user__role=User.Role.CANDIDATE,
+                user__is_superuser=False,
+                user__is_staff=False,
+            )
+        )
+        profile_ids = [p.id for p in profiles]
+        user_ids = [p.user_id for p in profiles]
+        deleted_count = len(profile_ids)
+
+        file_refs = [
+            (doc.file.storage, doc.file.name)
+            for doc in CandidateDocument.objects.filter(candidate_id__in=profile_ids)
+            if doc.file and doc.file.name
+        ]
+
+        if profile_ids:
+            # Deleting CandidateProfile cascades to applications, saved jobs, educations, experiences,
+            # documents, skills, consents, notes, activity logs, status history, job alerts, and talent passport.
+            CandidateProfile.objects.filter(id__in=profile_ids).delete()
+            # Remove only candidate user accounts (already filtered by role=CANDIDATE, non-staff, non-superuser).
+            User.objects.filter(
+                id__in=user_ids,
+                role=User.Role.CANDIDATE,
+                is_superuser=False,
+                is_staff=False,
+            ).delete()
+
+        log_audit_event(
+            actor=request.user,
+            action="CANDIDATES_DELETED_ALL",
+            target_type="CandidateProfile",
+            target_id="ALL",
+            metadata={
+                "deleted_count": deleted_count,
+                "deleted_by_email": getattr(request.user, "email", ""),
+                "deleted_by_role": getattr(request.user, "role", ""),
+            },
+            ip_address=_client_ip(request),
+        )
+
+    _cleanup_stored_files(file_refs)
+    return Response(
+        {
+            "deletedCount": deleted_count,
+            "deleted_count": deleted_count,
+            "message": f"Deleted {deleted_count} candidate record(s).",
+        },
+        status=status.HTTP_200_OK,
+    )
 
 
 def _date_bounds(request):
@@ -445,7 +535,10 @@ class TalentNetworkPagination(PageNumberPagination):
 
 
 class TalentNetworkCandidatesListView(APIView):
-    permission_classes = [has_admin_permission("candidates.view")]
+    def get_permissions(self):
+        if self.request.method == "DELETE":
+            return [has_admin_permission("candidates.manage")()]
+        return [has_admin_permission("candidates.view")()]
 
     def get(self, request):
         qs = (
@@ -464,4 +557,80 @@ class TalentNetworkCandidatesListView(APIView):
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(
             [_serialize_candidate_row(c) for c in page]
+        )
+
+    def delete(self, request):
+        return _perform_delete_all_candidates(request)
+
+
+class AdminCandidateDeleteAllView(APIView):
+    permission_classes = [has_admin_permission("candidates.manage")]
+
+    def post(self, request):
+        return _perform_delete_all_candidates(request)
+
+
+class AdminCandidateDeleteView(APIView):
+    permission_classes = [has_admin_permission("candidates.manage")]
+
+    def delete(self, request, pk):
+        with transaction.atomic():
+            profile = (
+                CandidateProfile.objects.select_related("user")
+                .filter(id=pk)
+                .first()
+            )
+            if not profile:
+                return Response(
+                    {"detail": "Candidate not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            user = profile.user
+            candidate_id = str(profile.id)
+            candidate_code = profile.candidate_code or ""
+            full_name = user.full_name
+            email = user.email
+            should_delete_user = (
+                user.role == User.Role.CANDIDATE
+                and not user.is_superuser
+                and not user.is_staff
+            )
+
+            file_refs = [
+                (doc.file.storage, doc.file.name)
+                for doc in CandidateDocument.objects.filter(candidate=profile)
+                if doc.file and doc.file.name
+            ]
+
+            profile.delete()
+            if should_delete_user:
+                user.delete()
+
+            log_audit_event(
+                actor=request.user,
+                action="CANDIDATE_DELETED",
+                target_type="CandidateProfile",
+                target_id=candidate_id,
+                metadata={
+                    "candidate_code": candidate_code,
+                    "candidate_name": full_name,
+                    "candidate_email": email,
+                    "user_deleted": should_delete_user,
+                    "deleted_by_email": getattr(request.user, "email", ""),
+                    "deleted_by_role": getattr(request.user, "role", ""),
+                },
+                ip_address=_client_ip(request),
+            )
+
+        _cleanup_stored_files(file_refs)
+        return Response(
+            {
+                "deleted": True,
+                "id": candidate_id,
+                "candidate_code": candidate_code,
+                "full_name": full_name,
+                "message": f"Candidate {full_name} deleted successfully.",
+            },
+            status=status.HTTP_200_OK,
         )

@@ -136,6 +136,8 @@ export function Navbar() {
     location.pathname === "/leadership-jobs";
   const isEmployerSolutionsActive =
     openMenu === "employer-solutions" ||
+    location.pathname === "/services" ||
+    location.pathname.startsWith("/services/") ||
     location.pathname === "/institutions" ||
     location.pathname === "/for-schools";
   const isCareersActive = location.pathname === "/jobs";

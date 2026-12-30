@@ -298,6 +298,23 @@ class AdminJobModerationViewSet(viewsets.ModelViewSet):
     def _serialize(self, job, request):
         return AdminJobSerializer(job, context={"request": request}).data
 
+    def perform_update(self, serializer):
+        instance = self.get_object()
+        old_values = {field: getattr(instance, field, None) for field in serializer.validated_data.keys()}
+        job = serializer.save()
+        changed_fields = [
+            field
+            for field, new_val in serializer.validated_data.items()
+            if old_values.get(field) != new_val
+        ]
+        log_audit_event(
+            actor=self.request.user,
+            action="JOB_UPDATED",
+            target_type="Job",
+            target_id=str(job.id),
+            metadata={"changed_fields": changed_fields, "title": job.title, "slug": job.slug},
+        )
+
     @action(detail=True, methods=["post"])
     def moderate(self, request, pk=None):
         """

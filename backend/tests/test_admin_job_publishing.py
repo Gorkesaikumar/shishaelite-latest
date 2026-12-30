@@ -120,3 +120,58 @@ class TestAdminJobPublishing:
         # Duplicate publish must be rejected
         dup_pub = self.client.post(f"/api/v1/jobs/admin-moderation/{job_id}/publish/", {}, format="json")
         assert dup_pub.status_code == 400
+
+    def test_admin_edit_published_job_preserves_slug_logs_audit_and_enforces_rbac(self):
+        from apps.audit.models import AuditLog
+
+        self.client.force_authenticate(user=self.super_admin)
+        create_res = self.client.post(
+            "/api/v1/jobs/admin-moderation/admin-create/",
+            _job_payload(title="Senior Chemistry Faculty"),
+            format="json",
+        )
+        assert create_res.status_code == 201, create_res.data
+        job_id = create_res.data["id"]
+        original_slug = create_res.data["slug"]
+        original_created_at = create_res.data["created_at"]
+
+        # Reject invalid salary range
+        bad_salary = self.client.patch(
+            f"/api/v1/jobs/admin-moderation/{job_id}/",
+            {"salary_min": 90000, "salary_max": 50000},
+            format="json",
+        )
+        assert bad_salary.status_code == 400
+
+        # Valid edit on published job preserves slug and created_at
+        edit_res = self.client.patch(
+            f"/api/v1/jobs/admin-moderation/{job_id}/",
+            {"title": "Lead Chemistry Faculty - JEE", "salary_min": 55000, "salary_max": 85000},
+            format="json",
+        )
+        assert edit_res.status_code == 200, edit_res.data
+        assert edit_res.data["title"] == "Lead Chemistry Faculty - JEE"
+        assert edit_res.data["slug"] == original_slug
+        assert edit_res.data["created_at"] == original_created_at
+        assert edit_res.data["salary_min"] == 55000
+        assert edit_res.data["salary_max"] == 85000
+
+        # Audit log recorded
+        audit = AuditLog.objects.filter(action="JOB_UPDATED", target_id=str(job_id)).first()
+        assert audit is not None
+        assert "title" in audit.metadata.get("changed_fields", [])
+
+        # Non-admin user receives 403 Forbidden
+        candidate = User.objects.create_user(
+            email="nonadmin.edit@example.com",
+            password="Password123!",
+            full_name="Non Admin",
+            role=User.Role.CANDIDATE,
+        )
+        self.client.force_authenticate(user=candidate)
+        forbidden = self.client.patch(
+            f"/api/v1/jobs/admin-moderation/{job_id}/",
+            {"title": "Hacked Title"},
+            format="json",
+        )
+        assert forbidden.status_code == 403

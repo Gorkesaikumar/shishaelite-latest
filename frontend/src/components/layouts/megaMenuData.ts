@@ -64,11 +64,11 @@ export const EMPLOYER_SOLUTIONS_MEGA_MENU: MegaMenuConfig = {
       id: "consulting",
       label: "Consulting",
       services: [
-        { label: "All Services", to: "/institutions" },
-        { label: "Leadership Recruitment", to: "/leadership-jobs" },
-        { label: "Teacher Placement", to: "/teaching-jobs" },
-        { label: "School Setup & Affiliation", to: "/institutions#consultation-form" },
-        { label: "Branding & Marketing", to: "/institutions#consultation-form" },
+        { label: "All Services", to: "/services" },
+        { label: "Leadership Recruitment", to: "/services/principal-leadership-placement" },
+        { label: "Teacher Placement", to: "/services/teacher-recruitment-placement" },
+        { label: "School Setup & Affiliation", to: "/services/affiliation-compliance" },
+        { label: "Branding & Marketing", to: "/services/branding-marketing" },
       ],
       featured: {
         eyebrow: "Featured Service",
@@ -84,10 +84,10 @@ export const EMPLOYER_SOLUTIONS_MEGA_MENU: MegaMenuConfig = {
       id: "technology",
       label: "Technology",
       services: [
-        { label: "ERP Implementation", to: "/institutions#consultation-form" },
-        { label: "HRMS Solutions", to: "/institutions#consultation-form" },
-        { label: "Digital Classrooms", to: "/institutions#consultation-form" },
-        { label: "Digital Transformation", to: "/institutions#consultation-form" },
+        { label: "ERP Implementation", to: "/services/technology-digital-solutions" },
+        { label: "HRMS Solutions", to: "/services/technology-digital-solutions" },
+        { label: "Digital Classrooms", to: "/services/technology-digital-solutions" },
+        { label: "Digital Transformation", to: "/services/technology-digital-solutions" },
       ],
       featured: {
         eyebrow: "Featured Service",
@@ -96,7 +96,7 @@ export const EMPLOYER_SOLUTIONS_MEGA_MENU: MegaMenuConfig = {
         description:
           "Streamline your institutional operations with intelligent systems built for modern education.",
         ctaLabel: "Explore solution",
-        ctaTo: "/institutions#consultation-form",
+        ctaTo: "/services/technology-digital-solutions",
       },
     },
   ],
@@ -107,7 +107,7 @@ export const EMPLOYER_SOLUTIONS_MEGA_MENU: MegaMenuConfig = {
     description:
       "Streamline your institutional operations with intelligent systems built for modern education.",
     ctaLabel: "Explore solution",
-    ctaTo: "/institutions#consultation-form",
+    ctaTo: "/services/technology-digital-solutions",
   },
 };
 

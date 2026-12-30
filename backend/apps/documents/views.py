@@ -8,6 +8,11 @@ from apps.applications.models import JobApplication
 from apps.audit.services import log_audit_event
 from apps.candidates.models import CandidateDocument
 from common.permissions import ADMIN_ROLES, EMPLOYER_ROLES
+from common.utilities.documents import (
+    build_content_disposition,
+    guess_document_content_type,
+    is_preview_request,
+)
 
 
 class ProtectedDocumentDownloadView(APIView):
@@ -44,11 +49,23 @@ class ProtectedDocumentDownloadView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        preview = is_preview_request(request)
+        content_type = guess_document_content_type(doc.original_filename)
         log_audit_event(
             actor=user,
-            action="DOCUMENT_DOWNLOADED",
+            action="DOCUMENT_PREVIEWED" if preview else "DOCUMENT_DOWNLOADED",
             target_type="CandidateDocument",
             target_id=str(doc.id),
             metadata={"candidate_id": str(doc.candidate_id)},
         )
-        return FileResponse(doc.file.open("rb"), as_attachment=True, filename=doc.original_filename)
+        response = FileResponse(
+            doc.file.open("rb"),
+            as_attachment=not preview,
+            filename=doc.original_filename,
+            content_type=content_type,
+        )
+        response["Content-Disposition"] = build_content_disposition(
+            doc.original_filename, inline=preview
+        )
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

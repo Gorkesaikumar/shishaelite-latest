@@ -1,5 +1,8 @@
 import { apiClient } from "@/lib/api/client";
 
+export const MAX_RESUME_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB (2,097,152 bytes)
+export const MAX_PHOTO_SIZE_BYTES = 1 * 1024 * 1024; // 1 MB (1,048,576 bytes)
+
 export interface OptionItem {
   value: string;
   label: string;

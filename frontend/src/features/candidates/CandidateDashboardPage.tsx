@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { CandidateLayout } from "./CandidateLayout";
+import { MAX_RESUME_SIZE_BYTES } from "./teacherRegistrationApi";
 import { formatSalary } from "@/lib/utilities/cn";
 import type {
   CandidateProfile,
@@ -322,6 +323,9 @@ export function CandidateDashboardPage({
     onSuccess: () => {
       setFeedback("Resume uploaded securely.");
       invalidateAll();
+    },
+    onError: (err) => {
+      setFeedback(extractApiError(err, "Unable to upload resume. Please try again."));
     },
   });
 
@@ -1069,7 +1073,7 @@ export function CandidateDashboardPage({
               <CardContent className="p-6">
                 <h2 className="text-lg font-bold text-[#0B1F50]">Secure Private Resume Vault</h2>
                 <p className="mt-1 text-xs text-slate-600">
-                  PDF, DOC, or DOCX up to 5 MB. Stored privately and accessible only to you and
+                  PDF, DOC, or DOCX up to 2 MB. Stored privately and accessible only to you and
                   institutions you apply to.
                 </p>
 
@@ -1082,7 +1086,13 @@ export function CandidateDashboardPage({
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) uploadResumeMutation.mutate(file);
+                      if (!file) return;
+                      if (file.size > MAX_RESUME_SIZE_BYTES) {
+                        setFeedback("File size must be 2 MB or less.");
+                        e.target.value = "";
+                        return;
+                      }
+                      uploadResumeMutation.mutate(file);
                     }}
                   />
                 </label>

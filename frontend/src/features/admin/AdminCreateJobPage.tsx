@@ -217,6 +217,9 @@ export function AdminCreateJobPage() {
     if (location.pin_code && !/^\d{6}$/.test(location.pin_code)) {
       return "PIN code must be a valid 6-digit Indian postal code.";
     }
+    if (salaryMin && salaryMax && Number(salaryMin) > Number(salaryMax)) {
+      return "Minimum salary cannot exceed maximum salary.";
+    }
     if (action === "PUBLISH_NOW" && closingDate && closingDate < new Date().toISOString().slice(0, 10)) {
       return "Application deadline cannot be in the past when publishing.";
     }

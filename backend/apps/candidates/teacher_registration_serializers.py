@@ -53,10 +53,12 @@ def validate_pdf_resume(file_obj):
     name = (file_obj.name or "").lower()
     if not name.endswith(".pdf"):
         raise serializers.ValidationError("Only PDF resumes are accepted.")
-    max_bytes = getattr(settings, "MAX_UPLOAD_SIZE_BYTES", MAX_RESUME_SIZE_BYTES)
+    content_type = (getattr(file_obj, "content_type", "") or "").lower()
+    if content_type and content_type not in ("application/pdf", "application/x-pdf", "application/octet-stream"):
+        raise serializers.ValidationError("Only PDF resumes are accepted.")
+    max_bytes = getattr(settings, "MAX_RESUME_SIZE_BYTES", MAX_RESUME_SIZE_BYTES)
     if file_obj.size > max_bytes:
-        max_mb = round(max_bytes / (1024 * 1024), 1)
-        raise serializers.ValidationError(f"Resume file size must not exceed {max_mb} MB.")
+        raise serializers.ValidationError("Resume file size cannot exceed 2 MB.")
     # Verify actual PDF header magic bytes
     pos = file_obj.tell()
     header = file_obj.read(5)

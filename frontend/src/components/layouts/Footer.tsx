@@ -1,17 +1,17 @@
 import { Link } from "react-router-dom";
 
 const platformLinks = [
-  { label: "Our Services", to: "/institutions" },
+  { label: "Our Services", to: "/services" },
   { label: "Educator Careers", to: "/jobs" },
   { label: "Find Jobs", to: "/jobs" },
   { label: "Admin Portal", to: "/admin/login" },
 ];
 
 const expertiseLinks = [
-  { label: "Leadership Placement", to: "/leadership-jobs" },
-  { label: "Teacher Recruitment", to: "/teaching-jobs" },
-  { label: "School Affiliation", to: "/institutions" },
-  { label: "Technology Solutions", to: "/for-schools" },
+  { label: "Leadership Placement", to: "/services/principal-leadership-placement" },
+  { label: "Teacher Recruitment", to: "/services/teacher-recruitment-placement" },
+  { label: "School Affiliation", to: "/services/affiliation-compliance" },
+  { label: "Technology Solutions", to: "/services/technology-digital-solutions" },
 ];
 
 export function Footer() {
@@ -154,7 +154,7 @@ export function Footer() {
           <Link to="/about" className="text-xs text-gray-500 transition hover:text-white">
             About
           </Link>
-          <Link to="/institutions" className="text-xs text-gray-500 transition hover:text-white">
+          <Link to="/services" className="text-xs text-gray-500 transition hover:text-white">
             Services
           </Link>
         </div>
